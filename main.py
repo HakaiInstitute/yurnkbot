@@ -58,7 +58,7 @@ def delete_resource(say, context):
 @app.command("/lock")
 @app.command("/yoink")
 @app.command("/yurnk")
-def lock_resource(ack, say, respond, command, text):
+def lock_resource(ack, respond, command):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -93,20 +93,12 @@ def lock_resource(ack, say, respond, command, text):
     if not resource:
         respond(f"Resource `{resource_name}` does not exist.")
 
-    success = resource.lock(user_id, d.total_seconds())
-    if success:
-        text = f"<@{user_id}> yurnked `{resource_name}`" \
-               f" (<!date^{resource.expires_time}^expires automatically {{date_pretty}} at {{time}}" \
-               f"|Expires at: {resource.expires_datetime}>)"
-        if description:
-            text += f"\n>{description}"
-        say(blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}])
-    else:
+    if not resource.lock(user_id, d.total_seconds(), description):
         respond(f"Could not obtain lock for resource `{resource_name}`")
 
 
 @app.command("/release")
-def release_resource(ack, say, respond, command):
+def release_resource(ack, respond, command):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -125,11 +117,9 @@ def release_resource(ack, say, respond, command):
         respond(f"Resource `{resource_name}` does not exist.")
 
     success = resource.release(user_id)
-    if success:
-        text = f"`{resource_name}` has been released and is now available"
-        say(blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}])
-    else:
-        respond(f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
+    if not success:
+        respond(
+            f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
 
 
 if __name__ == '__main__':

@@ -6,6 +6,7 @@ from pydantic import BaseSettings
 class Settings(BaseSettings):
     slack_bot_token: str = "xoxb-yourtokenhere"
     slack_app_token: str = "yourapptoken"
+    messages_channel: str = "GUWCUPJEA"
 
     class Config:
         env_file = ".env"
