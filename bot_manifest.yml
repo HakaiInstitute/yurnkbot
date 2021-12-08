@@ -1,0 +1,58 @@
+_metadata:
+  major_version: 1
+  minor_version: 1
+display_information:
+  name: yurnkbot
+  long_description: |-
+    Yoink keeps track of your team's shared resources so everyone knows which ones are available and which ones are in use. Think of it as a hosted mutex on Slack.
+    
+    When you need exclusive access to a shared resource, lock it with `/yoink $resource_name`.
+    
+    When you're done, release it with `/release $resource_name`.
+features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Yurnk
+    always_online: true
+  slash_commands:
+    - command: /yurnk
+      description: Acquire lock for [resource]
+      usage_hint: '[resource] [expiry = 24h] [message = ""]'
+      should_escape: true
+    - command: /yoink
+      description: Acquire lock for [resource]
+      usage_hint: '[resource] [expiry = 24h] [message = ""]'
+      should_escape: true
+    - command: /lock
+      description: Acquire lock for [resource]
+      usage_hint: '[resource] [expiry = 24h] [message = ""]'
+      should_escape: true
+    - command: /release
+      description: Release lock for [resource]
+      usage_hint: "[resource]"
+      should_escape: false
+    - command: /resources
+      description: List, add, or delete [resource]
+      usage_hint: "[list | add [resource] | delete [resource]]"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - im:read
+      - chat:write
+      - channels:read
+      - commands
+      - im:history
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.app_home
+      - message.im
+  interactivity:
+    is_enabled: true
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false
