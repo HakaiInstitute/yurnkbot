@@ -5,7 +5,8 @@ name = "pypi"
 
 [packages]
 slack_bolt = "*"
-pydantic = "*"
+pydantic = {extras = ["dotenv"], version = "*"}
+redis = "*"
 
 [dev-packages]
 

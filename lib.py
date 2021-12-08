@@ -2,12 +2,21 @@ from datetime import datetime, timedelta
 from threading import Timer
 from typing import Optional
 
+from pydantic import BaseModel
+from redis.client import Redis
 from slack_bolt import App
 
 from settings import get_settings
 
 settings = get_settings()
 app = App(token=settings.slack_bot_token)
+redis = Redis(host=settings.redis_host, port=settings.redis_port, db=settings.redis_db)
+
+
+class ResourceBackup(BaseModel):
+    name: str
+    expires_time: Optional[int]
+    current_user: Optional[str]
 
 
 class Resource(object):
@@ -19,8 +28,10 @@ class Resource(object):
         self.timer: Optional[Timer] = None
 
     @property
-    def expires_time(self):
-        return round(self.expires_datetime.timestamp())
+    def expires_time(self) -> Optional[int]:
+        if self.expires_datetime:
+            return round(self.expires_datetime.timestamp())
+        return None
 
     def lock(self, requesting_user: str, seconds: int, description: Optional[str] = "") -> bool:
         if requesting_user == self.current_user or self.current_user is None:
@@ -52,6 +63,21 @@ class Resource(object):
             return True
         return False
 
+    def dumps(self) -> str:
+        return ResourceBackup(name=self.name, expires_time=self.expires_time,
+                              current_user=self.current_user).json()
+
+    @classmethod
+    def from_backup(cls, bkp: ResourceBackup):
+        new = cls(bkp.name)
+
+        if bkp.expires_time and (seconds := bkp.expires_time - datetime.now().timestamp()) > 0:
+            new.current_user = bkp.current_user
+            new.expires_datetime = datetime.fromtimestamp(bkp.expires_time)
+            new.timer = Timer(seconds, new.release, args=[bkp.current_user])
+
+        return new
+
 
 class ResourceList(object):
     def __init__(self):
@@ -61,10 +87,9 @@ class ResourceList(object):
     def get_state(self):
         return [(r.name, r.current_user, r.expires_datetime) for r in self.resources.values()]
 
-    def add(self, resource_name) -> bool:
-        if resource_name not in self.resources.keys():
-            newresource = Resource(resource_name)
-            self.resources[resource_name] = newresource
+    def add(self, resource) -> bool:
+        if resource.name not in self.resources.keys():
+            self.resources[resource.name] = resource
             return True
         return False
 
@@ -76,3 +101,26 @@ class ResourceList(object):
 
     def __getitem__(self, name: str) -> Optional[Resource]:
         return self.resources.get(name, None)
+
+    def __iter__(self):
+        return iter(self.resources.values())
+
+
+def backup_resources(resources: ResourceList):
+    redis.delete("resources")
+    for resource in resources:
+        redis.rpush("resources", resource.name)
+        redis.set(f"resource:{resource.name}", resource.dumps())
+
+
+def load_resources() -> ResourceList:
+    resource_list = ResourceList()
+
+    while redis.llen("resources") != 0:
+        name = redis.lpop("resources").decode()
+        str_resource = redis.get(f"resource:{name}")
+        bkp = ResourceBackup.parse_raw(str_resource, content_type="json")
+        resource = Resource.from_backup(bkp)
+        resource_list.add(resource)
+
+    return resource_list

@@ -4,13 +4,13 @@ from datetime import timedelta
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-from lib import ResourceList
+from lib import Resource, ResourceList, backup_resources, load_resources
 from settings import get_settings
 
 settings = get_settings()
 app = App(token=settings.slack_bot_token)
 
-resources = ResourceList()
+resources = load_resources()
 
 
 @app.message(re.compile("^resources list$"))
@@ -40,11 +40,13 @@ def list_resources(say):
 @app.message(re.compile("^resources add (\w+)$"))
 def add_resource(say, context):
     resource_name = context['matches'][0].lower()
-    if resources.add(resource_name):
-        say(f"Successfully added resource `{resource_name}`")
+    resource = Resource(resource_name)
+    if resources.add(resource):
+        say(f"Successfully added resource `{resource.name}`")
     else:
-        say(f"Error adding resource `{resource_name}`")
+        say(f"Error adding resource `{resource.name}`")
 
+    backup_resources(resources)
 
 @app.message(re.compile("^resources delete (\w+)$"))
 def delete_resource(say, context):
@@ -53,6 +55,8 @@ def delete_resource(say, context):
         say(f"Successfully deleted resource `{resource_name}`")
     else:
         say(f"Error deleting resource `{resource_name}`")
+
+    backup_resources(resources)
 
 
 @app.command("/lock")
@@ -96,6 +100,7 @@ def lock_resource(ack, respond, command):
     if not resource.lock(user_id, d.total_seconds(), description):
         respond(f"Could not obtain lock for resource `{resource_name}`")
 
+    backup_resources(resources)
 
 @app.command("/release")
 def release_resource(ack, respond, command):
@@ -121,6 +126,7 @@ def release_resource(ack, respond, command):
         respond(
             f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
 
+    backup_resources(resources)
 
 if __name__ == '__main__':
     handler = SocketModeHandler(app, settings.slack_app_token)
