@@ -85,7 +85,9 @@ class ResourceList(object):
         self.resources: dict = {}
 
     def get_state(self):
-        return [(r.name, r.current_user, r.expires_datetime) for r in self.resources.values()]
+        resources = [(r.name, r.current_user, r.expires_datetime) for r in self.resources.values()]
+        resources.sort(key=lambda r: r[0])
+        return resources
 
     def add(self, resource) -> bool:
         if resource.name not in self.resources.keys():
