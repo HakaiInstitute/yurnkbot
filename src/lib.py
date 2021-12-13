@@ -16,12 +16,11 @@ def lock_resource(resource_name: str, requesting_user: str, seconds: int,
                   description: Optional[str] = "") -> bool:
     expires = datetime.now() + timedelta(seconds=seconds)
 
-    res = (Resource.update(current_user=requesting_user, description=description,
-                           expires_time=expires).where(
-        (Resource.name == resource_name) & (Resource.current_user.is_null())).orwhere(
-        (Resource.name == resource_name) & (Resource.current_user == requesting_user)).execute())
-
-    if res:
+    if (Resource
+            .update(current_user=requesting_user, description=description, expires_time=expires)
+            .where((Resource.name == resource_name) & (Resource.current_user.is_null()))
+            .orwhere((Resource.name == resource_name) & (Resource.current_user == requesting_user))
+            .execute()):
         text = f"<@{requesting_user}> yurnked `{resource_name}`" \
                f" (<!date^{int(expires.timestamp())}^expires automatically {{date_pretty}} at {{time}}" \
                f"|Expires at: {expires}>)"
@@ -38,9 +37,10 @@ def lock_resource(resource_name: str, requesting_user: str, seconds: int,
 
 
 def release_resource(resource_name: str, requesting_user: str) -> bool:
-    res = (Resource.update(current_user=None, description=None, expires_time=None).where(
-        (Resource.name == resource_name) & (Resource.current_user == requesting_user)).execute())
-    if res:
+    if (Resource
+            .update(current_user=None, description=None, expires_time=None)
+            .where((Resource.name == resource_name) & (Resource.current_user == requesting_user))
+            .execute()):
         text = f"`{resource_name}` has been released and is now available"
         blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
         app.client.chat_postMessage(
@@ -52,22 +52,30 @@ def release_resource(resource_name: str, requesting_user: str) -> bool:
     return False
 
 
-def list_resources() -> List[str]:
-    return (Resource.select(Resource.name, Resource.current_user, Resource.expires_time).order_by(
-        Resource.name))
+def list_resources() -> List[Resource]:
+    return (Resource
+            .select(Resource.name, Resource.current_user, Resource.expires_time)
+            .order_by(Resource.name))
 
 
-def list_expired_resources() -> List[str]:
-    return (Resource.select(Resource.name, Resource.current_user, Resource.expires_time).where(
-        Resource.expires_time <= datetime.now()).order_by(Resource.expires_time))
+def list_expired_resources() -> List[Resource]:
+    return (Resource
+            .select(Resource.name, Resource.current_user, Resource.expires_time)
+            .where(Resource.expires_time <= datetime.now())
+            .order_by(Resource.expires_time))
 
 
 def add_resource(resource_name: str) -> bool:
-    return (Resource.insert(name=resource_name, expires_time=None).execute())
+    return (Resource
+            .insert(name=resource_name, expires_time=None)
+            .execute())
 
 
 def delete_resource(resource_name: str) -> bool:
-    return (Resource.delete().where((Resource.name == resource_name)).execute())
+    return (Resource
+            .delete()
+            .where((Resource.name == resource_name))
+            .execute())
 
 
 def auto_expire_resources():
