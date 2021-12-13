@@ -4,12 +4,12 @@ from pydantic import BaseSettings
 
 
 class Settings(BaseSettings):
-    slack_bot_token: str = "xoxb-yourtokenhere"
-    slack_app_token: str = "yourapptoken"
+    slack_bot_token: str = "xoxb-yourbottoken"
+    slack_app_token: str = "xapp-yourapptoken"
     messages_channel: str = "GUWCUPJEA"
-    redis_host: str = "localhost"
-    redis_port: int = 6379
-    redis_db: int = 0
+    db_name: str = "resources.db"
+    expiry_poll_interval: float = 10
+    init: bool = False
 
     class Config:
         env_file = ".env"

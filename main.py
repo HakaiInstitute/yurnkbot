@@ -4,65 +4,59 @@ from datetime import timedelta
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-from lib import Resource, ResourceList, backup_resources, load_resources
-from settings import get_settings
+from src.lib import add_resource, auto_expire_resources, delete_resource, list_resources, \
+    lock_resource, release_resource, resources_to_blocks
+from src.models.Resource import Resource
+from src.models.database import database
+from src.settings import get_settings
 
-settings = get_settings()
-app = App(token=settings.slack_bot_token)
-
-resources = load_resources()
+_settings = get_settings()
+app = App(token=_settings.slack_bot_token)
 
 
-@app.message(re.compile("^resources list$"))
-def list_resources(say):
-    resources_state = resources.get_state()
-    if not len(resources_state):
+@app.command("/resources")
+def handle_list_resources_command(ack, respond):
+    ack()
+    resources = list_resources()
+    if not len(resources):
+        respond("You have no resources. Use `resources add [resource_name]` to add one.")
+        return
+
+    respond(blocks=resources_to_blocks(resources))
+
+
+@app.message(re.compile("^resources? list$"))
+def handle_list_resources_message(say):
+    resources = list_resources()
+    if not len(resources):
         say("You have no resources. Use `resources add [resource_name]` to add one.")
         return
 
-    blocks = [{"type": "section",
-               "text": {"type": "plain_text", "text": "Here are your team's shared resources:"}}]
-
-    for resource, user, expires in resources_state:
-        if user:
-            text = f":large_red_square: `{resource}` (locked by: <@{user}>)"
-        else:
-            text = f":large_green_square: `{resource}`"
-
-        blocks.append({
-            "type": "section",
-            "text": {"type": "mrkdwn", "text": text}
-        })
-
-    say(blocks=blocks)
+    say(blocks=resources_to_blocks(resources))
 
 
-@app.message(re.compile("^resources add (\w+)$"))
-def add_resource(say, context):
+@app.message(re.compile("^resources? add (\w+)$"))
+def handle_add_resource_message(say, context):
     resource_name = context['matches'][0].lower()
-    resource = Resource(resource_name)
-    if resources.add(resource):
-        say(f"Successfully added resource `{resource.name}`")
+    if add_resource(resource_name):
+        say(f"Successfully added resource `{resource_name}`")
     else:
-        say(f"Error adding resource `{resource.name}`")
+        say(f"Error adding resource `{resource_name}`")
 
-    backup_resources(resources)
 
-@app.message(re.compile("^resources delete (\w+)$"))
-def delete_resource(say, context):
+@app.message(re.compile("^resources? delete (\w+)$"))
+def handle_delete_resource_message(say, context):
     resource_name = context['matches'][0].lower()
-    if resources.delete(resource_name):
+    if delete_resource(resource_name):
         say(f"Successfully deleted resource `{resource_name}`")
     else:
         say(f"Error deleting resource `{resource_name}`")
-
-    backup_resources(resources)
 
 
 @app.command("/lock")
 @app.command("/yoink")
 @app.command("/yurnk")
-def lock_resource(ack, respond, command):
+def handle_lock_resource_command(ack, respond, command):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -91,19 +85,14 @@ def lock_resource(ack, respond, command):
         d = timedelta(hours=time_value)
 
     resource_name = options.get("name").lower()
-    resource = resources[resource_name]
     description = options.get("description")
 
-    if not resource:
-        respond(f"Resource `{resource_name}` does not exist.")
-
-    if not resource.lock(user_id, d.total_seconds(), description):
+    if not lock_resource(resource_name, user_id, int(d.total_seconds()), description):
         respond(f"Could not obtain lock for resource `{resource_name}`")
 
-    backup_resources(resources)
 
 @app.command("/release")
-def release_resource(ack, respond, command):
+def handle_release_resource_command(ack, respond, command):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -116,18 +105,27 @@ def release_resource(ack, respond, command):
     options = res.groupdict()
 
     resource_name = options.get("name").lower()
-    resource = resources[resource_name]
 
-    if not resource:
-        respond(f"Resource `{resource_name}` does not exist.")
-
-    success = resource.release(user_id)
-    if not success:
+    if not release_resource(resource_name, user_id):
         respond(
             f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
 
-    backup_resources(resources)
+
+@app.use
+def db_connect(next):
+    with database:
+        next()
+
 
 if __name__ == '__main__':
-    handler = SocketModeHandler(app, settings.slack_app_token)
+    # Set INIT=TRUE to setup the db on first run
+    if _settings.init:
+        with database:
+            database.create_tables([Resource])
+
+    # Start auto expiry thread
+    auto_expire_resources()
+
+    # Start the socket listener
+    handler = SocketModeHandler(app, _settings.slack_app_token)
     handler.start()
