@@ -22,7 +22,8 @@ def handle_list_resources_command(ack, respond):
         respond("You have no resources. Use `resources add [resource_name]` to add one.")
         return
 
-    respond(blocks=resources_to_blocks(resources))
+    blocks, attachments = resources_to_blocks(resources)
+    respond(blocks=blocks, attachments=attachments)
 
 
 @app.message(re.compile("^resources? list$"))
@@ -32,7 +33,8 @@ def handle_list_resources_message(say):
         say("You have no resources. Use `resources add [resource_name]` to add one.")
         return
 
-    say(blocks=resources_to_blocks(resources))
+    blocks, attachments = resources_to_blocks(resources)
+    say(blocks=blocks, attachments=attachments)
 
 
 @app.message(re.compile("^resources? add (\w+)$"))
@@ -63,8 +65,7 @@ def handle_lock_resource_command(ack, respond, command):
 
     res = re.match(
         "(?P<name>\w+)((\s+(?P<time_value>\d+.?\d*)(?P<time_unit>[ymdh]))(\s+(?P<description>.*))?)?",
-        text,
-        re.IGNORECASE)
+        text, re.IGNORECASE)
     if not res:
         respond(f"usage: `{command['command']} [resource] [expiry = 24h] [message = \"\"]`")
         return

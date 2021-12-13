@@ -4,9 +4,9 @@ from typing import List, Optional
 
 from slack_bolt import App
 
-from src.settings import get_settings
 from src.models.Resource import Resource
 from src.models.database import database
+from src.settings import get_settings
 
 _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
@@ -16,11 +16,10 @@ def lock_resource(resource_name: str, requesting_user: str, seconds: int,
                   description: Optional[str] = "") -> bool:
     expires = datetime.now() + timedelta(seconds=seconds)
 
-    res = (Resource
-           .update(current_user=requesting_user, description=description, expires_time=expires)
-           .where((Resource.name == resource_name) & (Resource.current_user.is_null()))
-           .orwhere((Resource.name == resource_name) & (Resource.current_user == requesting_user))
-           .execute())
+    res = (Resource.update(current_user=requesting_user, description=description,
+                           expires_time=expires).where(
+        (Resource.name == resource_name) & (Resource.current_user.is_null())).orwhere(
+        (Resource.name == resource_name) & (Resource.current_user == requesting_user)).execute())
 
     if res:
         text = f"<@{requesting_user}> yurnked `{resource_name}`" \
@@ -29,49 +28,46 @@ def lock_resource(resource_name: str, requesting_user: str, seconds: int,
         if description:
             text += f"\n>{description}"
 
-        app.client.chat_postMessage(channel=_settings.messages_channel, blocks=[
-            {"type": "section", "text": {"type": "mrkdwn", "text": text}}])
+        app.client.chat_postMessage(
+            channel=_settings.messages_channel,
+            blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
+            text=text
+        )
         return True
     return False
 
 
 def release_resource(resource_name: str, requesting_user: str) -> bool:
-    res = (Resource
-           .update(current_user=None, description=None, expires_time=None)
-           .where((Resource.name == resource_name) & (Resource.current_user == requesting_user))
-           .execute())
+    res = (Resource.update(current_user=None, description=None, expires_time=None).where(
+        (Resource.name == resource_name) & (Resource.current_user == requesting_user)).execute())
     if res:
         text = f"`{resource_name}` has been released and is now available"
         blocks = [{"type": "section", "text": {"type": "mrkdwn", "text": text}}]
-        app.client.chat_postMessage(channel=_settings.messages_channel, blocks=blocks, text=text)
+        app.client.chat_postMessage(
+            channel=_settings.messages_channel,
+            blocks=blocks,
+            text=text
+        )
         return True
     return False
 
 
 def list_resources() -> List[str]:
-    return (Resource
-            .select(Resource.name, Resource.current_user, Resource.expires_time)
-            .order_by(Resource.name))
+    return (Resource.select(Resource.name, Resource.current_user, Resource.expires_time).order_by(
+        Resource.name))
 
 
 def list_expired_resources() -> List[str]:
-    return (Resource
-            .select(Resource.name, Resource.current_user, Resource.expires_time)
-            .where(Resource.expires_time <= datetime.now())
-            .order_by(Resource.expires_time))
+    return (Resource.select(Resource.name, Resource.current_user, Resource.expires_time).where(
+        Resource.expires_time <= datetime.now()).order_by(Resource.expires_time))
 
 
 def add_resource(resource_name: str) -> bool:
-    return (Resource
-            .insert(name=resource_name)
-            .execute())
+    return (Resource.insert(name=resource_name, expires_time=None).execute())
 
 
 def delete_resource(resource_name: str) -> bool:
-    return (Resource
-            .delete()
-            .where((Resource.name == resource_name))
-            .execute())
+    return (Resource.delete().where((Resource.name == resource_name)).execute())
 
 
 def auto_expire_resources():
@@ -85,15 +81,20 @@ def resources_to_blocks(resources):
     blocks = [{"type": "section",
                "text": {"type": "plain_text", "text": "Here are your team's shared resources:"}}]
 
+    attachments = []
     for resource in resources:
         if resource.current_user:
-            text = f":large_red_square: `{resource.name}` (locked by: <@{resource.current_user}>)"
+            attachments.append({
+                "mrkdwn_in": ["text"],
+                "color": "danger",
+                "text": f"`{resource.name}` (locked by: <@{resource.current_user}>)",
+                "fallback": f"`{resource.name}` (locked by: <@{resource.current_user}>)"
+            })
         else:
-            text = f":large_green_square: `{resource.name}`"
+            attachments.append({
+                "mrkdwn_in": ["text"],
+                "text": f"`{resource.name}`",
+                "fallback": f"`{resource.name}`"
+            })
 
-        blocks.append({
-            "type": "section",
-            "text": {"type": "mrkdwn", "text": text}
-        })
-
-    return blocks
+    return blocks, attachments
