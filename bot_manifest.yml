@@ -35,8 +35,7 @@ features:
       usage_hint: "[resource]"
       should_escape: false
     - command: /resources
-      description: List, add, or delete [resource]
-      usage_hint: "[list | add [resource] | delete [resource]]"
+      description: List resources
       should_escape: false
 oauth_config:
   scopes:
