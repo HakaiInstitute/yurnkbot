@@ -1,0 +1,21 @@
+def format_resources_list_message(resources):
+    blocks = [{"type": "section",
+               "text": {"type": "plain_text", "text": "Here are your team's shared resources:"}}]
+
+    attachments = []
+    for resource in resources:
+        if resource.current_user:
+            attachments.append({
+                "mrkdwn_in": ["text"],
+                "color": "danger",
+                "text": f"`{resource.name}` (locked by: <@{resource.current_user}>)",
+                "fallback": f"`{resource.name}` (locked by: <@{resource.current_user}>)"
+            })
+        else:
+            attachments.append({
+                "mrkdwn_in": ["text"],
+                "text": f"`{resource.name}`",
+                "fallback": f"`{resource.name}`"
+            })
+
+    return blocks, attachments
