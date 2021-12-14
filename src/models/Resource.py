@@ -1,6 +1,6 @@
 import threading
 from datetime import datetime, timedelta
-from typing import List, Optional
+from typing import List, Literal
 
 from peewee import CharField, TimestampField
 from slack_bolt import App
@@ -11,6 +11,9 @@ from settings import get_settings
 _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
 
+LockRes = Literal["locked", "unavailable", "error"]
+ReleaseRes = Literal["released", "not locked", "not owned", "error"]
+
 
 class Resource(BaseModel):
     name = CharField(primary_key=True)
@@ -18,7 +21,7 @@ class Resource(BaseModel):
     description = CharField(null=True)
     expires_time = TimestampField(null=True, default=None)
 
-    def lock(self, requesting_user: str, seconds: int, description: Optional[str] = "") -> str:
+    def lock(self, requesting_user: str, seconds: int, description: str = "") -> LockRes:
         if self.current_user is None or self.current_user == requesting_user:
             self.current_user = requesting_user
             self.description = description
@@ -30,7 +33,7 @@ class Resource(BaseModel):
 
         return "error"
 
-    def release(self, requesting_user: str) -> str:
+    def release(self, requesting_user: str) -> ReleaseRes:
         if self.current_user == requesting_user:
             self.current_user = None
             self.description = None
