@@ -218,12 +218,6 @@ def catch_bad_messages(say, context):
         )
 
 
-@app.use
-def db_connect(next):
-    with database:
-        next()
-
-
 if __name__ == '__main__':
     # Set INIT=TRUE to set up the db on first run
     if _settings.init:
