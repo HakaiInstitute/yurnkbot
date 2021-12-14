@@ -58,7 +58,7 @@ def handle_delete_resource_message(say, context):
 @app.command("/lock")
 @app.command("/yoink")
 @app.command("/yurnk")
-def handle_lock_resource_command(ack, say, respond, command):
+def handle_lock_resource_command(ack, respond, command):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -90,7 +90,9 @@ def handle_lock_resource_command(ack, say, respond, command):
     description = options.get("description")
 
     lock_res = resource.lock(user_id, int(d.total_seconds()), description)
-    if lock_res == "unavailable":
+    if lock_res == "locked":
+        pass  # Notifications pushed by Resource
+    elif lock_res == "unavailable":
         # Ask user if they want to be notified when resource is free.
         respond(
             text=f"Could not obtain the lock for `{resource.name}`. It is currently in use by "
@@ -120,16 +122,6 @@ def handle_lock_resource_command(ack, say, respond, command):
                     ]
                 }
             ])
-    elif lock_res == "locked":
-        text = f"<@{user_id}> yurnked `{resource.name}`" \
-               f" (<!date^{int(resource.expires_time.timestamp())}" \
-               f"^expires automatically {{date_pretty}} at {{time}}" \
-               f"|Expires at: {resource.expires_time}>)"
-        if description:
-            text += f"\n>{description}"
-
-        say(blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
-            text=text)
     else:
         # Error
         respond(f"Error while obtaining lock for resource `{resource_name}`.")
@@ -178,7 +170,7 @@ def handle_release_resource_command(ack, respond, command):
     release_res = resource.release(user_id)
 
     if release_res == "released":
-        pass
+        pass  # Notifications pushed by Resource
     elif release_res == "not locked":
         respond(f"Resource `{resource_name} is not currently locked.")
     elif release_res == "not owned":

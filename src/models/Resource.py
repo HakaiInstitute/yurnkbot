@@ -27,6 +27,7 @@ class Resource(BaseModel):
             self.description = description
             self.expires_time = datetime.now() + timedelta(seconds=seconds)
             if self.save():
+                self._locked_notify_channels()
                 return "locked"
         else:
             return "unavailable"
@@ -39,8 +40,8 @@ class Resource(BaseModel):
             self.description = None
             self.expires_time = None
             if self.save():
-                self.notify_subscribed()
-                self.notify_channels()
+                self._released_notify_subscribed()
+                self._released_notify_channels()
                 return "released"
         elif self.current_user is None:
             return "not locked"
@@ -68,7 +69,14 @@ class Resource(BaseModel):
         for resource in cls.list_expired():
             resource.release(resource.current_user)
 
-    def notify_subscribed(self):
+    @property
+    def _app_channels(self) -> List[dict]:
+        res = app.client.users_conversations(types="public_channel,private_channel",
+                                             exclude_archived=True)
+        return res["channels"] if res["ok"] else []
+
+    def _released_notify_subscribed(self):
+        """Notify subscribed users that this resource was released."""
         for sub in self.subscriptions:
             app.client.chat_postMessage(
                 user=sub.user,
@@ -78,16 +86,29 @@ class Resource(BaseModel):
             # Clear subscription on the resource
             sub.delete_instance()
 
-    def notify_channels(self):
-        # Post a message to the bot channel telling everyone it has been released
+    def _released_notify_channels(self):
+        """Post a message channels that the bot is in saying that this resource was released."""
         text = f"`{self.name}` has been released and is now available"
 
-        res = app.client.users_conversations(types="public_channel,private_channel",
-                                             exclude_archived=True)
-        if res["ok"]:
-            for channel in res["channels"]:
-                app.client.chat_postMessage(
-                    channel=channel["id"],
-                    blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
-                    text=text
-                )
+        for channel in self._app_channels:
+            app.client.chat_postMessage(
+                channel=channel["id"],
+                blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
+                text=text
+            )
+
+    def _locked_notify_channels(self):
+        """Post a message channels that the bot is in saying that this resource was locked."""
+        text = f"<@{self.current_user}> yurnked `{self.name}`" \
+               f" (<!date^{int(self.expires_time.timestamp())}" \
+               f"^expires automatically {{date_pretty}} at {{time}}" \
+               f"|Expires at: {self.expires_time}>)"
+        if self.description:
+            text += f"\n>{self.description}"
+
+        for channel in self._app_channels:
+            app.client.chat_postMessage(
+                channel=channel["id"],
+                blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
+                text=text
+            )
