@@ -4,11 +4,11 @@ from datetime import timedelta
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-from src.models.Resource import Resource
-from src.models.Subscription import Subscription
-from src.models.database import database
-from src.settings import get_settings
-from src.utils import format_resources_list_message
+from models.Resource import Resource
+from models.Subscription import Subscription
+from models.database import database
+from settings import get_settings
+from utils import format_resources_list_message
 
 _settings = get_settings()
 app = App(token=_settings.slack_bot_token)

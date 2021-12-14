@@ -5,8 +5,8 @@ from typing import List, Optional
 from peewee import CharField, TimestampField
 from slack_bolt import App
 
-from src.models.BaseModel import BaseModel
-from src.settings import get_settings
+from models.BaseModel import BaseModel
+from settings import get_settings
 
 _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
