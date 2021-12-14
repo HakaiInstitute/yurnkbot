@@ -3,13 +3,12 @@ from datetime import datetime, timedelta
 from typing import List, Literal
 
 from peewee import CharField, TimestampField
-from slack_bolt import App
 
+from app import app
 from models.BaseModel import BaseModel
 from settings import get_settings
 
 _settings = get_settings()
-app = App(token=_settings.slack_bot_token)
 
 LockRes = Literal["locked", "unavailable", "error"]
 ReleaseRes = Literal["released", "not locked", "not owned", "error"]

@@ -1,9 +1,9 @@
 import re
 from datetime import timedelta
 
-from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
+from app import app
 from models.Resource import Resource
 from models.Subscription import Subscription
 from models.database import database
@@ -11,7 +11,6 @@ from settings import get_settings
 from utils import format_resources_list_message
 
 _settings = get_settings()
-app = App(token=_settings.slack_bot_token)
 
 
 @app.command("/resources")
