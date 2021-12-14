@@ -1,1 +1,0 @@
-- Add "notify me when released" action button when resource is locked and user tries to lock it
