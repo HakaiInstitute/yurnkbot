@@ -16,7 +16,7 @@ _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
 
 
-@app.command("/dresources")
+@app.command("/resources")
 def handle_list_resources_command(ack, respond):
     ack()
     resources = list_resources()
@@ -57,9 +57,9 @@ def handle_delete_resource_message(say, context):
         say(f"Error deleting resource `{resource_name}`")
 
 
-@app.command("/dlock")
-@app.command("/dyoink")
-@app.command("/dyurnk")
+@app.command("/lock")
+@app.command("/yoink")
+@app.command("/yurnk")
 def handle_lock_resource_command(ack, respond, command, context):
     ack()
     text = command.get("text", "")
@@ -106,7 +106,7 @@ def handle_notify_me_action(ack, respond, payload, context):
         respond("Error creating notification, try again.")
 
 
-@app.command("/drelease")
+@app.command("/release")
 def handle_release_resource_command(ack, respond, command, context):
     ack()
     text = command.get("text", "")
