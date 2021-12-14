@@ -4,8 +4,10 @@ from datetime import timedelta
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-from src.lib import add_resource, auto_expire_resources, delete_resource, list_resources, \
-    lock_resource, release_resource, resources_to_blocks
+from src.lib import add_resource, add_user_to_notify_when_available_list, auto_expire_resources, \
+    delete_resource, list_resources, \
+    lock_resource, release_resource, format_resources_list_message
+from src.models.Notification import Notification
 from src.models.Resource import Resource
 from src.models.database import database
 from src.settings import get_settings
@@ -14,7 +16,7 @@ _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
 
 
-@app.command("/resources")
+@app.command("/dresources")
 def handle_list_resources_command(ack, respond):
     ack()
     resources = list_resources()
@@ -22,7 +24,7 @@ def handle_list_resources_command(ack, respond):
         respond("You have no resources. Use `resources add [resource_name]` to add one.")
         return
 
-    blocks, attachments = resources_to_blocks(resources)
+    blocks, attachments = format_resources_list_message(resources)
     respond(blocks=blocks, attachments=attachments)
 
 
@@ -33,7 +35,7 @@ def handle_list_resources_message(say):
         say("You have no resources. Use `resources add [resource_name]` to add one.")
         return
 
-    blocks, attachments = resources_to_blocks(resources)
+    blocks, attachments = format_resources_list_message(resources)
     say(blocks=blocks, attachments=attachments)
 
 
@@ -55,10 +57,10 @@ def handle_delete_resource_message(say, context):
         say(f"Error deleting resource `{resource_name}`")
 
 
-@app.command("/lock")
-@app.command("/yoink")
-@app.command("/yurnk")
-def handle_lock_resource_command(ack, respond, command):
+@app.command("/dlock")
+@app.command("/dyoink")
+@app.command("/dyurnk")
+def handle_lock_resource_command(ack, respond, command, context):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -88,12 +90,24 @@ def handle_lock_resource_command(ack, respond, command):
     resource_name = options.get("name").lower()
     description = options.get("description")
 
-    if not lock_resource(resource_name, user_id, int(d.total_seconds()), description):
+    if not lock_resource(resource_name, user_id, int(d.total_seconds()), description, context):
         respond(f"Could not obtain lock for resource `{resource_name}`")
 
 
-@app.command("/release")
-def handle_release_resource_command(ack, respond, command):
+@app.action("notify-me")
+def handle_notify_me_action(ack, respond, payload, context):
+    ack()
+    user_id = context.get("user_id")
+    resource_name = payload.get("value")
+
+    if add_user_to_notify_when_available_list(resource_name, user_id, context):
+        respond(f"You will be notified when `{resource_name}` is available.")
+    else:
+        respond("Error creating notification, try again.")
+
+
+@app.command("/drelease")
+def handle_release_resource_command(ack, respond, command, context):
     ack()
     text = command.get("text", "")
     user_id = command.get("user_id")
@@ -107,7 +121,7 @@ def handle_release_resource_command(ack, respond, command):
 
     resource_name = options.get("name").lower()
 
-    if not release_resource(resource_name, user_id):
+    if not release_resource(resource_name, user_id, context):
         respond(
             f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
 
@@ -122,7 +136,7 @@ if __name__ == '__main__':
     # Set INIT=TRUE to setup the db on first run
     if _settings.init:
         with database:
-            database.create_tables([Resource])
+            database.create_tables([Resource, Notification])
 
     # Start auto expiry thread
     auto_expire_resources()
