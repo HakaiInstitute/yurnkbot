@@ -10,7 +10,6 @@ from src.settings import get_settings
 
 _settings = get_settings()
 app = App(token=_settings.slack_bot_token)
-_settings = get_settings()
 
 
 class Resource(BaseModel):
