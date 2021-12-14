@@ -5,8 +5,7 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 from src.lib import add_resource, add_user_to_notify_when_available_list, auto_expire_resources, \
-    delete_resource, list_resources, \
-    lock_resource, release_resource, format_resources_list_message
+    delete_resource, format_resources_list_message, list_resources, lock_resource, release_resource
 from src.models.Notification import Notification
 from src.models.Resource import Resource
 from src.models.database import database
@@ -124,6 +123,43 @@ def handle_release_resource_command(ack, respond, command, context):
     if not release_resource(resource_name, user_id, context):
         respond(
             f"Could not release resource `{resource_name}`. Are you sure you are the lock owner?")
+
+
+@app.message("help")
+def handle_help_message(say):
+    blocks_text = "To lock a resource: `/yoink resource_name [lock duration] [message]`\n" \
+                  "> `/yoink example-resource 2h \"Testing foo feature\"`\n" \
+                  "To release a resource: `/release resource_name`\n" \
+                  "> `/release example-resource`\n" \
+                  "List shared resources: \n" \
+                  "> `/resources`\n" \
+                  "Here are some things you can tell me to do via DM:\n" \
+                  "> Display this message: `help`\n" \
+                  "> List shared resources: `resources list`\n" \
+                  "> Add a shared resource: `resources add [name]`\n" \
+                  "> Delete a shared resource: `resources delete [name]`"
+    say(blocks=[{"type": "section",
+                 "text": {"type": "mrkdwn", "text": blocks_text}}])
+
+
+@app.message(re.compile(".+"))
+def catch_bad_messages(say, context):
+    blocks_text = f"Unrecognized command `{context.matches[0]}`.\n" \
+                  "Here are some things you can tell me to do:"
+
+    attachment_text = "Learn how to use Yoink: `help`\n" \
+                      "List shared resources: `resources list`\n" \
+                      "Add a shared resource: `resources add [name]`\n" \
+                      "Delete a shared resource: `resources delete [name]`"
+
+    say(blocks=[{"type": "section",
+                 "text": {"type": "mrkdwn", "text": blocks_text}}],
+        attachments=[{
+            "mrkdwn_in": ["text"],
+            "text": attachment_text,
+            "fallback": attachment_text
+        }]
+        )
 
 
 @app.use
