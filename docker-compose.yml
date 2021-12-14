@@ -5,5 +5,7 @@ services:
     image: yurnkbot
     build:
       context: .
+    volumes:
+      - "./resources.db:/app/resources.db"
     env_file:
       - ".env.prod"
