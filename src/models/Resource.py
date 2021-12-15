@@ -2,7 +2,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import List, Literal
 
-from peewee import CharField, TimestampField
+from peewee import *
 
 from app import app
 from models.BaseModel import BaseModel

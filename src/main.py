@@ -1,9 +1,11 @@
 import re
 from datetime import timedelta
 
+import peewee
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 from app import app
+from models.License import License
 from models.Resource import Resource
 from models.Subscription import Subscription
 from models.database import database
@@ -37,6 +39,7 @@ def handle_list_resources_message(say):
 
 
 @app.message(re.compile("^resources? add (\w+)$"))
+@app.message(re.compile("^add resource (\w+)$"))
 def handle_add_resource_message(say, context):
     resource_name = context['matches'][0].lower()
     if Resource.create(name=resource_name):
@@ -46,9 +49,17 @@ def handle_add_resource_message(say, context):
 
 
 @app.message(re.compile("^resources? delete (\w+)$"))
+@app.message(re.compile("^delete resource (\w+)$"))
 def handle_delete_resource_message(say, context):
     resource_name = context['matches'][0].lower()
-    if Resource.get(name=resource_name).delete_instance():
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        say(f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`")
+        return
+
+    if resource.delete_instance():
         say(f"Successfully deleted resource `{resource_name}`")
     else:
         say(f"Error deleting resource `{resource_name}`")
@@ -85,7 +96,12 @@ def handle_lock_resource_command(ack, respond, command):
         d = timedelta(hours=time_value)
 
     resource_name = options.get("name").lower()
-    resource = Resource.get(name=resource_name)
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        respond(f"Resource `{resource_name}` does not exist. "
+                f"You can add it with `resource add {resource_name}`")
+        return
     description = options.get("description")
 
     lock_res = resource.lock(user_id, int(d.total_seconds()), description)
@@ -131,7 +147,12 @@ def handle_notify_me_action(ack, respond, payload, context):
     ack()
     user_id = context.get("user_id")
     resource_name = payload.get("value")
-    resource = Resource.get(name=resource_name)
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        respond(f"Resource `{resource_name}` does not exist. "
+                f"You can add it with `resource add {resource_name}`")
+        return
 
     res = (Subscription
            .replace(resource=resource, user=user_id)
@@ -164,7 +185,12 @@ def handle_release_resource_command(ack, respond, command):
     options = res.groupdict()
 
     resource_name = options.get("name").lower()
-    resource = Resource.get(name=resource_name)
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        respond(f"Resource `{resource_name}` does not exist. "
+                f"You can add it with `resource add {resource_name}`")
+        return
 
     release_res = resource.release(user_id)
 
@@ -176,6 +202,168 @@ def handle_release_resource_command(ack, respond, command):
         respond(f"Can't release `{resource_name} since you don't hold the lock for it.")
     else:
         respond(f"Error releasing resource `{resource_name}`. Try again?")
+
+
+@app.message(re.compile("^licenses? add (\w+)(?:\s([1-9]\d*))?$"))
+@app.message(re.compile("^add license (\w+)(?:\s([1-9]\d*))?$"))
+def handle_add_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    num_licenses = int(context['matches'][1] or 1)
+    if License.create(name=license_name, num_licenses=num_licenses):
+        say(f"Successfully added {num_licenses} license(s) for `{license_name}`")
+    else:
+        say(f"Error adding license `{license_name}`")
+
+
+@app.message(re.compile("^licenses? update (\w+) ([1-9]\d*)$"))
+@app.message(re.compile("^update license (\w+) ([1-9]\d*)$"))
+def handle_update_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    num_licenses = int(context['matches'][1])
+    if License.replace(name=license_name, num_licenses=num_licenses).execute():
+        say(f"Successfully updated `{license_name}` to have {num_licenses} license(s)")
+    else:
+        say(f"Error adding license `{license_name}`")
+
+
+@app.message(re.compile("^licenses? delete (\w+)$"))
+@app.message(re.compile("^delete license (\w+)$"))
+def handle_delete_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    if License.get(name=license_name).delete_instance():
+        say(f"Successfully deleted license `{license_name}`")
+    else:
+        say(f"Error deleting license `{license_name}`")
+
+
+@app.message(re.compile("^licenses? (\w+) attach (\w+)$"))
+@app.message(re.compile("^attach license (\w+) to (\w+)$"))
+@app.message(re.compile("^add (\w+) to (\w+)$"))
+@app.message(re.compile("^attach (\w+) to (\w+)$"))
+def handle_attach_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    resource_name = context['matches'][1].lower()
+
+    try:
+        license = License.get(name=license_name)
+    except peewee.DoesNotExist:
+        say(f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`")
+        return
+
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        say(f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`")
+        return
+
+    attach_res = license.attach(resource)
+    if attach_res == "attached":
+        say(f"Successfully attached `{license_name}` to resource `{resource_name}`")
+    elif attach_res == "none available":
+        say(f"No more licenses for `{license_name}` are available")
+    else:
+        say(f"Error attaching license")
+
+
+@app.message(re.compile("^licenses? (\w+) detach (\w+)$"))
+@app.message(re.compile("^detach license (\w+) from (\w+)$"))
+@app.message(re.compile("^remove (\w+) from (\w+)$"))
+@app.message(re.compile("^detach (\w+) from (\w+)$"))
+def handle_detach_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    resource_name = context['matches'][1].lower()
+
+    try:
+        license = License.get(name=license_name)
+    except peewee.DoesNotExist:
+        say(f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`")
+        return
+
+    try:
+        resource = Resource.get(name=resource_name)
+    except peewee.DoesNotExist:
+        say(f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`")
+        return
+
+    detach_res = license.detach(resource)
+    if detach_res == "detached":
+        say(f"Successfully attached `{license_name}` from resource `{resource_name}`")
+    elif detach_res == "not attached":
+        say(f"Licenses was not attached to `{resource_name}`")
+    else:
+        say(f"Error detaching license")
+
+
+@app.message(re.compile("^move (\w+) from (\w+) to (\w+)$"))
+def handle_move_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    from_resource_name = context['matches'][1].lower()
+    to_resource_name = context['matches'][2].lower()
+
+    try:
+        license = License.get(name=license_name)
+    except peewee.DoesNotExist:
+        say(f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`")
+        return
+
+    try:
+        from_resource = Resource.get(name=from_resource_name)
+    except peewee.DoesNotExist:
+        say(f"Resource `{from_resource_name}` does not exist. "
+            f"You can add it with `resource add {from_resource_name}`")
+        return
+
+    try:
+        to_resource = Resource.get(name=to_resource_name)
+    except peewee.DoesNotExist:
+        say(f"Resource `{to_resource_name}` does not exist. "
+            f"You can add it with `resource add {to_resource_name}`")
+        return
+
+    move_res = license.move(from_resource, to_resource)
+    if move_res == "moved":
+        say(f"Successfully moved `{license_name}` from `{from_resource_name}` "
+            f"to `{to_resource_name}`")
+    elif move_res == "not attached":
+        say(f"Licenses was not attached to `{from_resource_name}`")
+    else:
+        say(f"Error moving license")
+
+
+@app.message(re.compile("^where is (\w+)$"))
+@app.message(re.compile("^find (\w+)$"))
+def handle_find_license_message(say, context):
+    license_name = context['matches'][0].lower()
+    try:
+        license = License.get(name=license_name)
+    except peewee.DoesNotExist:
+        say(f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`")
+        return
+
+    resources = license.resources
+    if not len(resources):
+        say(f"{license_name} is not located on any resources.")
+        return
+
+    resources_list_text = ''.join([f'\n - `{res}`' for res in resources])
+    say(f"`{license_name}` is located on:{resources_list_text}")
+
+
+@app.message(re.compile("^licenses? list$"))
+@app.message(re.compile("^list licenses$"))
+def handle_list_licenses_message(say):
+    license_list_text = "".join([
+        f"\n - `{license.name}` "
+        f"({len(license.resources)}/{license.num_licenses} used) "
+        for license in License.select()
+    ])
+    say(f"Here are your team's shared licenses:{license_list_text}")
 
 
 @app.message("help")
@@ -222,7 +410,12 @@ if __name__ == '__main__':
     # Set INIT=TRUE to set up the db on first run
     if _settings.init:
         with database:
-            database.create_tables([Resource, Subscription])
+            database.create_tables([
+                Resource,
+                Subscription,
+                License,
+                License.resources.get_through_model()
+            ])
 
     # Start auto expiry thread
     Resource.auto_expire()
