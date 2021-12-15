@@ -348,7 +348,7 @@ def handle_find_license_message(say, context):
 
     resources = license.resources
     if not len(resources):
-        say(f"{license_name} is not located on any resources.")
+        say(f"`{license_name}` is not located on any resources.")
         return
 
     resources_list_text = ''.join([f'\n - `{res}`' for res in resources])
