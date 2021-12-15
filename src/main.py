@@ -453,21 +453,10 @@ def handle_help_message(say):
 @app.message(re.compile(".+"))
 def catch_bad_messages(say, context):
     blocks_text = f"Unrecognized command `{context.matches[0]}`.\n" \
-                  "Here are some things you can tell me to do:"
-
-    attachment_text = "Learn how to use Yoink: `help`\n" \
-                      "List shared resources: `resources list`\n" \
-                      "Add a shared resource: `resources add [name]`\n" \
-                      "Delete a shared resource: `resources delete [name]`"
+                  "Type `help` for a list of options."
 
     say(blocks=[{"type": "section",
-                 "text": {"type": "mrkdwn", "text": blocks_text}}],
-        attachments=[{
-            "mrkdwn_in": ["text"],
-            "text": attachment_text,
-            "fallback": attachment_text
-        }]
-        )
+                 "text": {"type": "mrkdwn", "text": blocks_text}}])
 
 
 if __name__ == '__main__':
