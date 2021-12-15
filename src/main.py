@@ -389,6 +389,7 @@ def handle_help_message(say):
                   "> Detach license from a resource: `detach [license] from [resource]`\n" \
                   "> Move a software license: `move [license] from [resource] to [resource]`\n" \
                   "> Get a list of licenses: `licenses list`\n" \
+                  "> Find the resources a license is located on: `find [license]` \n" \
                   "This list is not exhaustive, but covers the main functionality. " \
                   "Similarly phrased messages will invoke the same functionality."
     say(blocks=[{"type": "section",
