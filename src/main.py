@@ -426,11 +426,14 @@ def handle_help_message(say):
                   "To get notifications on a public channel when " \
                   "resources are locked and released:\n" \
                   "> `/invite @yurnkbot` to the channel\n" \
-                  "Here are some things you can tell me to do via DM:\n" \
-                  "> Display this message: `help`\n" \
+                  "Here are some things you can tell me to do via DM... \n" \
+                  "with resources:\n" \
                   "> List shared resources: `resources list`\n" \
                   "> Add a shared resource: `resources add [name]`\n" \
-                  "> Delete a shared resource: `resources delete [name]`\n" \
+                  "> List private resources: `private resources list`\n" \
+                  "> Add a private resource: `private resource add [name]`\n" \
+                  "> Delete a shared or private resource: `resources delete [name]`\n" \
+                  "with licenses:\n" \
                   "> Add some software licenses: `license add [name] [num_licenses=1]`\n" \
                   "> Delete software licenses: `license delete [name]`\n" \
                   "> Update the number of licenses: `license update [name] [num_licenses]`\n" \
@@ -439,8 +442,10 @@ def handle_help_message(say):
                   "> Move a software license: `move [license] from [resource] to [resource]`\n" \
                   "> Get a list of licenses: `licenses list`\n" \
                   "> Find the resources a license is located on: `find [license]` \n" \
-                  "This list is not exhaustive, but covers the main functionality. " \
-                  "Similarly phrased messages will invoke the same functionality."
+                  "other:\n" \
+                  "> Display this message: `help`\n" \
+                  "This list is not exhaustive, but covers the main functions." \
+                  "Similarly phrased messages should invoke the same action."
     say(blocks=[{"type": "section",
                  "text": {"type": "mrkdwn", "text": blocks_text}}])
 
