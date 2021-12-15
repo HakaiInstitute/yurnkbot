@@ -381,7 +381,16 @@ def handle_help_message(say):
                   "> Display this message: `help`\n" \
                   "> List shared resources: `resources list`\n" \
                   "> Add a shared resource: `resources add [name]`\n" \
-                  "> Delete a shared resource: `resources delete [name]`"
+                  "> Delete a shared resource: `resources delete [name]`\n" \
+                  "> Add some software licenses: `license add [name] [num_licenses=1`\n" \
+                  "> Delete software licenses: `license delete [name]`\n" \
+                  "> Update the number of licenses: `license update [name] [num_licenses]`\n" \
+                  "> Attach licenses to a resource: `attach [license] to [resource]`\n" \
+                  "> Detach license from a resource: `detach [license] from [resource]`\n" \
+                  "> Move a software license: `move [license] from [resource] to [resource]`\n" \
+                  "> Get a list of licenses: `licenses list`\n" \
+                  "This list is not exhaustive, but covers the main functionality. " \
+                  "Similarly phrased messages will invoke the same functionality."
     say(blocks=[{"type": "section",
                  "text": {"type": "mrkdwn", "text": blocks_text}}])
 
