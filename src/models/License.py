@@ -7,10 +7,7 @@ from models.Resource import Resource
 class License(BaseModel):
     name = CharField(primary_key=True)
     num_licenses = IntegerField(default=1, null=False)
-    resources = ManyToManyField(Resource,
-                                backref="licenses",
-                                on_delete="RESTRICT",
-                                on_update="CASCADE")
+    resources = ManyToManyField(Resource, backref="licenses")
 
     @property
     def license_available(self) -> bool:

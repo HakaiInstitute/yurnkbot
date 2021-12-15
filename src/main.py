@@ -38,30 +38,30 @@ def handle_list_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? add (\w+)$"))
-@app.message(re.compile("^add resource (\w+)$"))
+@app.message(re.compile("^resources? add ([\w-]+)$"))
+@app.message(re.compile("^add resource ([\w-]+)$"))
 def handle_add_resource_message(say, context):
     resource_name = context['matches'][0].lower()
-    if Resource.create(name=resource_name):
+    try:
+        Resource.create(name=resource_name)
         say(f"Successfully added resource `{resource_name}`")
-    else:
-        say(f"Error adding resource `{resource_name}`")
+    except peewee.PeeweeException:
+        say(f"Error adding resource `{resource_name}`. Check that it does not already exist.")
 
 
-@app.message(re.compile("^resources? delete (\w+)$"))
-@app.message(re.compile("^delete resource (\w+)$"))
+@app.message(re.compile("^resources? delete ([\w-]+)$"))
+@app.message(re.compile("^delete resource ([\w-]+)$"))
 def handle_delete_resource_message(say, context):
     resource_name = context['matches'][0].lower()
     try:
         resource = Resource.get(name=resource_name)
+        resource.delete_instance()
+        say(f"Successfully deleted resource `{resource_name}`")
     except peewee.DoesNotExist:
         say(f"Resource `{resource_name}` does not exist. "
             f"You can add it with `resource add {resource_name}`")
         return
-
-    if resource.delete_instance():
-        say(f"Successfully deleted resource `{resource_name}`")
-    else:
+    except peewee.PeeweeException:
         say(f"Error deleting resource `{resource_name}`")
 
 
@@ -96,13 +96,14 @@ def handle_lock_resource_command(ack, respond, command):
         d = timedelta(hours=time_value)
 
     resource_name = options.get("name").lower()
+    description = options.get("description")
+
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
         respond(f"Resource `{resource_name}` does not exist. "
                 f"You can add it with `resource add {resource_name}`")
         return
-    description = options.get("description")
 
     lock_res = resource.lock(user_id, int(d.total_seconds()), description)
     if lock_res == "locked":
@@ -204,42 +205,53 @@ def handle_release_resource_command(ack, respond, command):
         respond(f"Error releasing resource `{resource_name}`. Try again?")
 
 
-@app.message(re.compile("^licenses? add (\w+)(?:\s([1-9]\d*))?$"))
-@app.message(re.compile("^add license (\w+)(?:\s([1-9]\d*))?$"))
+@app.message(re.compile("^licenses? add ([\w-]+)(?:\s([1-9]\d*))?$"))
+@app.message(re.compile("^add license ([\w-]+)(?:\s([1-9]\d*))?$"))
 def handle_add_license_message(say, context):
     license_name = context['matches'][0].lower()
     num_licenses = int(context['matches'][1] or 1)
-    if License.create(name=license_name, num_licenses=num_licenses):
+    try:
+        License.create(name=license_name, num_licenses=num_licenses)
         say(f"Successfully added {num_licenses} license(s) for `{license_name}`")
-    else:
+        return
+    except peewee.IntegrityError:
+        say(f"Error adding license, it probably already exists.\n"
+            f"Try updating the number of licenses instead: "
+            f"`license update {license_name} {num_licenses}`")
+        return
+    except peewee.PeeweeException:
         say(f"Error adding license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? update (\w+) ([1-9]\d*)$"))
-@app.message(re.compile("^update license (\w+) ([1-9]\d*)$"))
+@app.message(re.compile("^licenses? update ([\w-]+) ([1-9]\d*)$"))
+@app.message(re.compile("^update license ([\w-]+) ([1-9]\d*)$"))
 def handle_update_license_message(say, context):
     license_name = context['matches'][0].lower()
     num_licenses = int(context['matches'][1])
-    if License.replace(name=license_name, num_licenses=num_licenses).execute():
+    try:
+        License.replace(name=license_name, num_licenses=num_licenses).execute()
         say(f"Successfully updated `{license_name}` to have {num_licenses} license(s)")
-    else:
+    except peewee.PeeweeException:
         say(f"Error adding license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? delete (\w+)$"))
-@app.message(re.compile("^delete license (\w+)$"))
+@app.message(re.compile("^licenses? delete ([\w-]+)$"))
+@app.message(re.compile("^delete license ([\w-]+)$"))
 def handle_delete_license_message(say, context):
     license_name = context['matches'][0].lower()
-    if License.get(name=license_name).delete_instance():
+    try:
+        License.get(name=license_name).delete_instance()
         say(f"Successfully deleted license `{license_name}`")
-    else:
+    except peewee.DoesNotExist:
+        say(f"License {license_name} does not exist, so it was not deleted.")
+    except peewee.PeeweeException:
         say(f"Error deleting license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? (\w+) attach (\w+)$"))
-@app.message(re.compile("^attach license (\w+) to (\w+)$"))
-@app.message(re.compile("^add (\w+) to (\w+)$"))
-@app.message(re.compile("^attach (\w+) to (\w+)$"))
+@app.message(re.compile("^licenses? ([\w-]+) attach ([\w-]+)$"))
+@app.message(re.compile("^attach license ([\w-]+) to ([\w-]+)$"))
+@app.message(re.compile("^add ([\w-]+) to ([\w-]+)$"))
+@app.message(re.compile("^attach ([\w-]+) to ([\w-]+)$"))
 def handle_attach_license_message(say, context):
     license_name = context['matches'][0].lower()
     resource_name = context['matches'][1].lower()
@@ -267,10 +279,10 @@ def handle_attach_license_message(say, context):
         say(f"Error attaching license")
 
 
-@app.message(re.compile("^licenses? (\w+) detach (\w+)$"))
-@app.message(re.compile("^detach license (\w+) from (\w+)$"))
-@app.message(re.compile("^remove (\w+) from (\w+)$"))
-@app.message(re.compile("^detach (\w+) from (\w+)$"))
+@app.message(re.compile("^licenses? ([\w-]+) detach ([\w-]+)$"))
+@app.message(re.compile("^detach license ([\w-]+) from ([\w-]+)$"))
+@app.message(re.compile("^remove ([\w-]+) from ([\w-]+)$"))
+@app.message(re.compile("^detach ([\w-]+) from ([\w-]+)$"))
 def handle_detach_license_message(say, context):
     license_name = context['matches'][0].lower()
     resource_name = context['matches'][1].lower()
@@ -298,7 +310,7 @@ def handle_detach_license_message(say, context):
         say(f"Error detaching license")
 
 
-@app.message(re.compile("^move (\w+) from (\w+) to (\w+)$"))
+@app.message(re.compile("^move ([\w-]+) from ([\w-]+) to ([\w-]+)$"))
 def handle_move_license_message(say, context):
     license_name = context['matches'][0].lower()
     from_resource_name = context['matches'][1].lower()
@@ -335,8 +347,8 @@ def handle_move_license_message(say, context):
         say(f"Error moving license")
 
 
-@app.message(re.compile("^where is (\w+)$"))
-@app.message(re.compile("^find (\w+)$"))
+@app.message(re.compile("^where is ([\w-]+)$"))
+@app.message(re.compile("^find ([\w-]+)$"))
 def handle_find_license_message(say, context):
     license_name = context['matches'][0].lower()
     try:
