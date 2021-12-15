@@ -1,6 +1,6 @@
-def format_resources_list_message(resources):
+def format_resources_list_message(resources, header="Here are your team's shared resources:"):
     blocks = [{"type": "section",
-               "text": {"type": "plain_text", "text": "Here are your team's shared resources:"}}]
+               "text": {"type": "plain_text", "text": f"{header}"}}]
 
     attachments = []
     for resource in resources:

@@ -19,6 +19,7 @@ class Resource(BaseModel):
     current_user = CharField(null=True)
     description = CharField(null=True)
     expires_time = TimestampField(null=True, default=None)
+    shared = BooleanField(null=False, default=1)
 
     def lock(self, requesting_user: str, seconds: int, description: str = "") -> LockRes:
         if self.current_user is None or self.current_user == requesting_user:
@@ -52,15 +53,23 @@ class Resource(BaseModel):
     @classmethod
     def list(cls) -> List['Resource']:
         return (cls
-                .select(cls.name, cls.current_user, cls.expires_time)
+                .select()
+                .where((cls.shared == 1))
                 .order_by(cls.name))
 
     @classmethod
     def list_expired(cls) -> List['Resource']:
         return (cls
-                .select(cls.name, cls.current_user, cls.expires_time)
-                .where(cls.expires_time <= datetime.now())
+                .select()
+                .where((cls.expires_time <= datetime.now()) & (cls.shared == 1))
                 .order_by(cls.expires_time))
+
+    @classmethod
+    def list_private(cls) -> List['Resource']:
+        return (cls
+                .select()
+                .where((cls.shared == 0))
+                .order_by(cls.name))
 
     @classmethod
     def auto_expire(cls):

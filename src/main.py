@@ -28,6 +28,7 @@ def handle_list_resources_command(ack, respond):
 
 
 @app.message(re.compile("^resources? list$"))
+@app.message(re.compile("^list resources$"))
 def handle_list_resources_message(say):
     resources = Resource.list()
     if not len(resources):
@@ -38,6 +39,20 @@ def handle_list_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
+@app.message(re.compile("^resources? list private$"))
+@app.message(re.compile("^private resources? list"))
+@app.message(re.compile("^list private resources$"))
+def handle_list_private_resources_message(say):
+    resources = Resource.list_private()
+    if not len(resources):
+        say("You have no private resources. Use `private resources add [resource_name]` to add one.")
+        return
+
+    blocks, attachments = format_resources_list_message(resources,
+                                                        header="Here are your team's private resources:")
+    say(blocks=blocks, attachments=attachments)
+
+
 @app.message(re.compile("^resources? add ([\w-]+)$"))
 @app.message(re.compile("^add resource ([\w-]+)$"))
 def handle_add_resource_message(say, context):
@@ -45,6 +60,18 @@ def handle_add_resource_message(say, context):
     try:
         Resource.create(name=resource_name)
         say(f"Successfully added resource `{resource_name}`")
+    except peewee.PeeweeException:
+        say(f"Error adding resource `{resource_name}`. Check that it does not already exist.")
+
+
+@app.message(re.compile("^private resources? add ([\w-]+)$"))
+@app.message(re.compile("^add private resource ([\w-]+)$"))
+def handle_add_private_resource_message(say, context):
+    resource_name = context['matches'][0].lower()
+    user_id = context.get("user_id")
+    try:
+        Resource.create(name=resource_name, current_user=user_id, shared=0)
+        say(f"Successfully added private resource `{resource_name}`")
     except peewee.PeeweeException:
         say(f"Error adding resource `{resource_name}`. Check that it does not already exist.")
 
