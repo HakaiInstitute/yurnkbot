@@ -20,7 +20,9 @@ def handle_list_resources_command(ack, respond):
     ack()
     resources = Resource.list()
     if not len(resources):
-        respond("You have no resources. Use `resources add [resource_name]` to add one.")
+        respond(
+            "You have no resources. Use `resources add [resource_name]` to add one."
+        )
         return
 
     blocks, attachments = format_resources_list_message(resources)
@@ -45,48 +47,57 @@ def handle_list_resources_message(say):
 def handle_list_private_resources_message(say):
     resources = Resource.list_private()
     if not len(resources):
-        say("You have no private resources. Use `private resources add [resource_name]` to add one.")
+        say(
+            "You have no private resources. Use `private resources add [resource_name]` to add one."
+        )
         return
 
-    blocks, attachments = format_resources_list_message(resources,
-                                                        header="Here are your team's private resources:")
+    blocks, attachments = format_resources_list_message(
+        resources, header="Here are your team's private resources:"
+    )
     say(blocks=blocks, attachments=attachments)
 
 
 @app.message(re.compile("^resources? add ([\w-]+)$"))
 @app.message(re.compile("^add resource ([\w-]+)$"))
 def handle_add_resource_message(say, context):
-    resource_name = context['matches'][0].lower()
+    resource_name = context["matches"][0].lower()
     try:
         Resource.create(name=resource_name)
         say(f"Successfully added resource `{resource_name}`")
     except peewee.PeeweeException:
-        say(f"Error adding resource `{resource_name}`. Check that it does not already exist.")
+        say(
+            f"Error adding resource `{resource_name}`. Check that it does not already exist."
+        )
 
 
 @app.message(re.compile("^private resources? add ([\w-]+)$"))
 @app.message(re.compile("^add private resource ([\w-]+)$"))
 def handle_add_private_resource_message(say, context):
-    resource_name = context['matches'][0].lower()
+    resource_name = context["matches"][0].lower()
     user_id = context.get("user_id")
     try:
         Resource.create(name=resource_name, current_user=user_id, shared=0)
         say(f"Successfully added private resource `{resource_name}`")
     except peewee.PeeweeException:
-        say(f"Error adding resource `{resource_name}`. Check that it does not already exist.")
+        say(
+            f"Error adding resource `{resource_name}`. Check that it does not already exist."
+        )
 
 
 @app.message(re.compile("^resources? delete ([\w-]+)$"))
 @app.message(re.compile("^delete resource ([\w-]+)$"))
 def handle_delete_resource_message(say, context):
-    resource_name = context['matches'][0].lower()
+    resource_name = context["matches"][0].lower()
     try:
         resource = Resource.get(name=resource_name)
         resource.delete_instance(recursive=True)
         say(f"Successfully deleted resource `{resource_name}`")
     except peewee.DoesNotExist:
-        say(f"Resource `{resource_name}` does not exist. "
-            f"You can add it with `resource add {resource_name}`")
+        say(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
     except peewee.PeeweeException:
         say(f"Error deleting resource `{resource_name}`")
@@ -102,9 +113,13 @@ def handle_lock_resource_command(ack, respond, command):
 
     res = re.match(
         "(?P<name>\w+)((\s+(?P<time_value>\d+.?\d*)(?P<time_unit>[ymdh]))(\s+(?P<description>.*))?)?",
-        text, re.IGNORECASE)
+        text,
+        re.IGNORECASE,
+    )
     if not res:
-        respond(f"usage: `{command['command']} [resource] [expiry = 24h] [message = \"\"]`")
+        respond(
+            f"usage: `{command['command']} [resource] [expiry = 24h] [message = \"\"]`"
+        )
         return
 
     options = res.groupdict()
@@ -113,11 +128,11 @@ def handle_lock_resource_command(ack, respond, command):
     time_value = float(options.get("time_value") or 24)
     time_unit = (options.get("time_unit") or "h").lower()
 
-    if time_unit == 'y':
+    if time_unit == "y":
         d = timedelta(days=time_value * 365)
-    elif time_unit == 'm':
+    elif time_unit == "m":
         d = timedelta(days=time_value * 30)
-    elif time_unit == 'd':
+    elif time_unit == "d":
         d = timedelta(days=time_value)
     else:
         d = timedelta(hours=time_value)
@@ -128,8 +143,10 @@ def handle_lock_resource_command(ack, respond, command):
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
-        respond(f"Resource `{resource_name}` does not exist. "
-                f"You can add it with `resource add {resource_name}`")
+        respond(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
 
     lock_res = resource.lock(user_id, int(d.total_seconds()), description)
@@ -139,15 +156,15 @@ def handle_lock_resource_command(ack, respond, command):
         # Ask user if they want to be notified when resource is free.
         respond(
             text=f"Could not obtain the lock for `{resource.name}`. It is currently in use by "
-                 f"<@{resource.current_user}>",
+            f"<@{resource.current_user}>",
             blocks=[
                 {
                     "type": "section",
                     "text": {
                         "type": "mrkdwn",
                         "text": f"Could not obtain the lock for `{resource.name}`. "
-                                f"It is currently in use by <@{resource.current_user}>"
-                    }
+                        f"It is currently in use by <@{resource.current_user}>",
+                    },
                 },
                 {
                     "type": "actions",
@@ -157,14 +174,15 @@ def handle_lock_resource_command(ack, respond, command):
                             "text": {
                                 "type": "plain_text",
                                 "text": "Notify me when available :bell:",
-                                "emoji": True
+                                "emoji": True,
                             },
                             "value": resource.name,
-                            "action_id": "notify-me"
+                            "action_id": "notify-me",
                         }
-                    ]
-                }
-            ])
+                    ],
+                },
+            ],
+        )
     else:
         # Error
         respond(f"Error while obtaining lock for resource `{resource_name}`.")
@@ -178,20 +196,20 @@ def handle_notify_me_action(ack, respond, payload, context):
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
-        respond(f"Resource `{resource_name}` does not exist. "
-                f"You can add it with `resource add {resource_name}`")
+        respond(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
 
-    res = (Subscription
-           .replace(resource=resource, user=user_id)
-           .execute())
+    res = Subscription.replace(resource=resource, user=user_id).execute()
 
     if res:
         context.client.chat_postMessage(
             user=resource.current_user,
             channel=resource.current_user,
             text=f"Heads up! <@{user_id}> wants to use `{resource_name}` too.\n"
-                 f"Don't forget to release it when you're done."
+            f"Don't forget to release it when you're done.",
         )
 
         respond(f"You will be notified when `{resource_name}` is available.")
@@ -216,8 +234,10 @@ def handle_release_resource_command(ack, respond, command):
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
-        respond(f"Resource `{resource_name}` does not exist. "
-                f"You can add it with `resource add {resource_name}`")
+        respond(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
 
     release_res = resource.release(user_id)
@@ -235,16 +255,18 @@ def handle_release_resource_command(ack, respond, command):
 @app.message(re.compile("^licenses? add ([\w-]+)(?:\s([1-9]\d*))?$"))
 @app.message(re.compile("^add license ([\w-]+)(?:\s([1-9]\d*))?$"))
 def handle_add_license_message(say, context):
-    license_name = context['matches'][0].lower()
-    num_licenses = int(context['matches'][1] or 1)
+    license_name = context["matches"][0].lower()
+    num_licenses = int(context["matches"][1] or 1)
     try:
         License.create(name=license_name, num_licenses=num_licenses)
         say(f"Successfully added {num_licenses} license(s) for `{license_name}`")
         return
     except peewee.IntegrityError:
-        say(f"Error adding license, it probably already exists.\n"
+        say(
+            f"Error adding license, it probably already exists.\n"
             f"Try updating the number of licenses instead: "
-            f"`license update {license_name} {num_licenses}`")
+            f"`license update {license_name} {num_licenses}`"
+        )
         return
     except peewee.PeeweeException:
         say(f"Error adding license `{license_name}`")
@@ -253,8 +275,8 @@ def handle_add_license_message(say, context):
 @app.message(re.compile("^licenses? update ([\w-]+) ([1-9]\d*)$"))
 @app.message(re.compile("^update license ([\w-]+) ([1-9]\d*)$"))
 def handle_update_license_message(say, context):
-    license_name = context['matches'][0].lower()
-    num_licenses = int(context['matches'][1])
+    license_name = context["matches"][0].lower()
+    num_licenses = int(context["matches"][1])
     try:
         License.replace(name=license_name, num_licenses=num_licenses).execute()
         say(f"Successfully updated `{license_name}` to have {num_licenses} license(s)")
@@ -265,7 +287,7 @@ def handle_update_license_message(say, context):
 @app.message(re.compile("^licenses? delete ([\w-]+)$"))
 @app.message(re.compile("^delete license ([\w-]+)$"))
 def handle_delete_license_message(say, context):
-    license_name = context['matches'][0].lower()
+    license_name = context["matches"][0].lower()
     try:
         License.get(name=license_name).delete_instance(recursive=True)
         say(f"Successfully deleted license `{license_name}`")
@@ -280,21 +302,25 @@ def handle_delete_license_message(say, context):
 @app.message(re.compile("^add ([\w-]+) to ([\w-]+)$"))
 @app.message(re.compile("^attach ([\w-]+) to ([\w-]+)$"))
 def handle_attach_license_message(say, context):
-    license_name = context['matches'][0].lower()
-    resource_name = context['matches'][1].lower()
+    license_name = context["matches"][0].lower()
+    resource_name = context["matches"][1].lower()
 
     try:
         license = License.get(name=license_name)
     except peewee.DoesNotExist:
-        say(f"License `{license_name}` does not exist. "
-            f"You can add it with `license add {license_name} 1`")
+        say(
+            f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`"
+        )
         return
 
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
-        say(f"Resource `{resource_name}` does not exist. "
-            f"You can add it with `resource add {resource_name}`")
+        say(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
 
     attach_res = license.attach(resource)
@@ -311,21 +337,25 @@ def handle_attach_license_message(say, context):
 @app.message(re.compile("^remove ([\w-]+) from ([\w-]+)$"))
 @app.message(re.compile("^detach ([\w-]+) from ([\w-]+)$"))
 def handle_detach_license_message(say, context):
-    license_name = context['matches'][0].lower()
-    resource_name = context['matches'][1].lower()
+    license_name = context["matches"][0].lower()
+    resource_name = context["matches"][1].lower()
 
     try:
         license = License.get(name=license_name)
     except peewee.DoesNotExist:
-        say(f"License `{license_name}` does not exist. "
-            f"You can add it with `license add {license_name} 1`")
+        say(
+            f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`"
+        )
         return
 
     try:
         resource = Resource.get(name=resource_name)
     except peewee.DoesNotExist:
-        say(f"Resource `{resource_name}` does not exist. "
-            f"You can add it with `resource add {resource_name}`")
+        say(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
         return
 
     detach_res = license.detach(resource)
@@ -339,35 +369,43 @@ def handle_detach_license_message(say, context):
 
 @app.message(re.compile("^move ([\w-]+) from ([\w-]+) to ([\w-]+)$"))
 def handle_move_license_message(say, context):
-    license_name = context['matches'][0].lower()
-    from_resource_name = context['matches'][1].lower()
-    to_resource_name = context['matches'][2].lower()
+    license_name = context["matches"][0].lower()
+    from_resource_name = context["matches"][1].lower()
+    to_resource_name = context["matches"][2].lower()
 
     try:
         license = License.get(name=license_name)
     except peewee.DoesNotExist:
-        say(f"License `{license_name}` does not exist. "
-            f"You can add it with `license add {license_name} 1`")
+        say(
+            f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`"
+        )
         return
 
     try:
         from_resource = Resource.get(name=from_resource_name)
     except peewee.DoesNotExist:
-        say(f"Resource `{from_resource_name}` does not exist. "
-            f"You can add it with `resource add {from_resource_name}`")
+        say(
+            f"Resource `{from_resource_name}` does not exist. "
+            f"You can add it with `resource add {from_resource_name}`"
+        )
         return
 
     try:
         to_resource = Resource.get(name=to_resource_name)
     except peewee.DoesNotExist:
-        say(f"Resource `{to_resource_name}` does not exist. "
-            f"You can add it with `resource add {to_resource_name}`")
+        say(
+            f"Resource `{to_resource_name}` does not exist. "
+            f"You can add it with `resource add {to_resource_name}`"
+        )
         return
 
     move_res = license.move(from_resource, to_resource)
     if move_res == "moved":
-        say(f"Successfully moved `{license_name}` from `{from_resource_name}` "
-            f"to `{to_resource_name}`")
+        say(
+            f"Successfully moved `{license_name}` from `{from_resource_name}` "
+            f"to `{to_resource_name}`"
+        )
     elif move_res == "not attached":
         say(f"Licenses was not attached to `{from_resource_name}`")
     else:
@@ -377,12 +415,14 @@ def handle_move_license_message(say, context):
 @app.message(re.compile("^where is ([\w-]+)$"))
 @app.message(re.compile("^find ([\w-]+)$"))
 def handle_find_license_message(say, context):
-    license_name = context['matches'][0].lower()
+    license_name = context["matches"][0].lower()
     try:
         license = License.get(name=license_name)
     except peewee.DoesNotExist:
-        say(f"License `{license_name}` does not exist. "
-            f"You can add it with `license add {license_name} 1`")
+        say(
+            f"License `{license_name}` does not exist. "
+            f"You can add it with `license add {license_name} 1`"
+        )
         return
 
     resources = license.resources
@@ -390,13 +430,16 @@ def handle_find_license_message(say, context):
         say(f"`{license_name}` is not located on any resources.")
         return
 
-    blocks = [{"type": "section",
-               "text": {"type": "mrkdwn", "text": f"`{license_name}` is located on:"}}]
-    attachments = [{
-        "mrkdwn_in": ["text"],
-        "text": f"`{res}`",
-        "fallback": f"`{res}`"
-    } for res in resources]
+    blocks = [
+        {
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": f"`{license_name}` is located on:"},
+        }
+    ]
+    attachments = [
+        {"mrkdwn_in": ["text"], "text": f"`{res}`", "fallback": f"`{res}`"}
+        for res in resources
+    ]
 
     say(blocks=blocks, attachments=attachments)
 
@@ -407,8 +450,10 @@ def handle_list_licenses_message(say):
     licenses = License.select()
 
     if not len(licenses):
-        say("You have no shared licenses. "
-            "Use `license add [resource_name] [num_licenses=1]` to add one.")
+        say(
+            "You have no shared licenses. "
+            "Use `license add [resource_name] [num_licenses=1]` to add one."
+        )
         return
 
     blocks, attachments = format_license_list_message(licenses)
@@ -417,58 +462,57 @@ def handle_list_licenses_message(say):
 
 @app.message("help")
 def handle_help_message(say):
-    blocks_text = "To lock a resource: /yoink resource_name [lock duration] [message]\n" \
-                  "> `/yoink example-resource 2h \"Testing foo feature\"`\n" \
-                  "To release a resource: /release resource_name\n" \
-                  "> `/release example-resource`\n" \
-                  "List shared resources:\n" \
-                  "> `/resources`\n" \
-                  "To get notifications on a public channel when " \
-                  "resources are locked and released:\n" \
-                  "> `/invite @yurnkbot` to the channel\n" \
-                  "Here are some things you can tell me to do via DM... \n" \
-                  "with resources:\n" \
-                  "> List shared resources: `resources list`\n" \
-                  "> Add a shared resource: `resources add [name]`\n" \
-                  "> List private resources: `private resources list`\n" \
-                  "> Add a private resource: `private resource add [name]`\n" \
-                  "> Delete a shared or private resource: `resources delete [name]`\n" \
-                  "with licenses:\n" \
-                  "> Add some software licenses: `license add [name] [num_licenses=1]`\n" \
-                  "> Delete software licenses: `license delete [name]`\n" \
-                  "> Update the number of licenses: `license update [name] [num_licenses]`\n" \
-                  "> Attach licenses to a resource: `attach [license] to [resource]`\n" \
-                  "> Detach license from a resource: `detach [license] from [resource]`\n" \
-                  "> Move a software license: `move [license] from [resource] to [resource]`\n" \
-                  "> Get a list of licenses: `licenses list`\n" \
-                  "> Find the resources a license is located on: `find [license]` \n" \
-                  "other:\n" \
-                  "> Display this message: `help`\n" \
-                  "This list is not exhaustive, but covers the main functions." \
-                  "Similarly phrased messages should invoke the same action."
-    say(blocks=[{"type": "section",
-                 "text": {"type": "mrkdwn", "text": blocks_text}}])
+    blocks_text = (
+        "To lock a resource: /yoink resource_name [lock duration] [message]\n"
+        '> `/yoink example-resource 2h "Testing foo feature"`\n'
+        "To release a resource: /release resource_name\n"
+        "> `/release example-resource`\n"
+        "List shared resources:\n"
+        "> `/resources`\n"
+        "To get notifications on a public channel when "
+        "resources are locked and released:\n"
+        "> `/invite @yurnkbot` to the channel\n"
+        "Here are some things you can tell me to do via DM... \n"
+        "with resources:\n"
+        "> List shared resources: `resources list`\n"
+        "> Add a shared resource: `resources add [name]`\n"
+        "> List private resources: `private resources list`\n"
+        "> Add a private resource: `private resource add [name]`\n"
+        "> Delete a shared or private resource: `resources delete [name]`\n"
+        "with licenses:\n"
+        "> Add some software licenses: `license add [name] [num_licenses=1]`\n"
+        "> Delete software licenses: `license delete [name]`\n"
+        "> Update the number of licenses: `license update [name] [num_licenses]`\n"
+        "> Attach licenses to a resource: `attach [license] to [resource]`\n"
+        "> Detach license from a resource: `detach [license] from [resource]`\n"
+        "> Move a software license: `move [license] from [resource] to [resource]`\n"
+        "> Get a list of licenses: `licenses list`\n"
+        "> Find the resources a license is located on: `find [license]` \n"
+        "other:\n"
+        "> Display this message: `help`\n"
+        "This list is not exhaustive, but covers the main functions."
+        "Similarly phrased messages should invoke the same action."
+    )
+    say(blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": blocks_text}}])
 
 
 @app.message(re.compile(".+"))
 def catch_bad_messages(say, context):
-    blocks_text = f"Unrecognized command `{context.matches[0]}`.\n" \
-                  "Type `help` for a list of options."
+    blocks_text = (
+        f"Unrecognized command `{context.matches[0]}`.\n"
+        "Type `help` for a list of options."
+    )
 
-    say(blocks=[{"type": "section",
-                 "text": {"type": "mrkdwn", "text": blocks_text}}])
+    say(blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": blocks_text}}])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Set INIT=TRUE to set up the db on first run
     if _settings.init:
         with database:
-            database.create_tables([
-                Resource,
-                Subscription,
-                License,
-                License.resources.get_through_model()
-            ])
+            database.create_tables(
+                [Resource, Subscription, License, License.resources.get_through_model()]
+            )
 
     # Start auto expiry thread
     Resource.auto_expire()

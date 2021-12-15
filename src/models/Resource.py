@@ -21,7 +21,9 @@ class Resource(BaseModel):
     expires_time = TimestampField(null=True, default=None)
     shared = BooleanField(null=False, default=1)
 
-    def lock(self, requesting_user: str, seconds: int, description: str = "") -> LockRes:
+    def lock(
+        self, requesting_user: str, seconds: int, description: str = ""
+    ) -> LockRes:
         if self.current_user is None or self.current_user == requesting_user:
             self.current_user = requesting_user
             self.description = description
@@ -51,25 +53,20 @@ class Resource(BaseModel):
         return "error"
 
     @classmethod
-    def list(cls) -> List['Resource']:
-        return (cls
-                .select()
-                .where((cls.shared == 1))
-                .order_by(cls.name))
+    def list(cls) -> List["Resource"]:
+        return cls.select().where((cls.shared == 1)).order_by(cls.name)
 
     @classmethod
-    def list_expired(cls) -> List['Resource']:
-        return (cls
-                .select()
-                .where((cls.expires_time <= datetime.now()) & (cls.shared == 1))
-                .order_by(cls.expires_time))
+    def list_expired(cls) -> List["Resource"]:
+        return (
+            cls.select()
+            .where((cls.expires_time <= datetime.now()) & (cls.shared == 1))
+            .order_by(cls.expires_time)
+        )
 
     @classmethod
-    def list_private(cls) -> List['Resource']:
-        return (cls
-                .select()
-                .where((cls.shared == 0))
-                .order_by(cls.name))
+    def list_private(cls) -> List["Resource"]:
+        return cls.select().where((cls.shared == 0)).order_by(cls.name)
 
     @classmethod
     def auto_expire(cls):
@@ -79,8 +76,9 @@ class Resource(BaseModel):
 
     @property
     def _app_channels(self) -> List[dict]:
-        res = app.client.users_conversations(types="public_channel,private_channel",
-                                             exclude_archived=True)
+        res = app.client.users_conversations(
+            types="public_channel,private_channel", exclude_archived=True
+        )
         return res["channels"] if res["ok"] else []
 
     def _released_notify_subscribed(self):
@@ -102,15 +100,17 @@ class Resource(BaseModel):
             app.client.chat_postMessage(
                 channel=channel["id"],
                 blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
-                text=text
+                text=text,
             )
 
     def _locked_notify_channels(self):
         """Post a message channels that the bot is in saying that this resource was locked."""
-        text = f"<@{self.current_user}> yurnked `{self.name}`" \
-               f" (<!date^{int(self.expires_time.timestamp())}" \
-               f"^expires automatically {{date_pretty}} at {{time}}" \
-               f"|Expires at: {self.expires_time}>)"
+        text = (
+            f"<@{self.current_user}> yurnked `{self.name}`"
+            f" (<!date^{int(self.expires_time.timestamp())}"
+            f"^expires automatically {{date_pretty}} at {{time}}"
+            f"|Expires at: {self.expires_time}>)"
+        )
         if self.description:
             text += f"\n>{self.description}"
 
@@ -118,5 +118,5 @@ class Resource(BaseModel):
             app.client.chat_postMessage(
                 channel=channel["id"],
                 blocks=[{"type": "section", "text": {"type": "mrkdwn", "text": text}}],
-                text=text
+                text=text,
             )
