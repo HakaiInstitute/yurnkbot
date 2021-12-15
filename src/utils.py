@@ -19,3 +19,19 @@ def format_resources_list_message(resources):
             })
 
     return blocks, attachments
+
+
+def format_license_list_message(licenses):
+    blocks = [{"type": "section",
+               "text": {"type": "plain_text", "text": "Here are your team's shared licenses:"}}]
+
+    attachments = []
+    for license in licenses:
+        text = f"`{license.name}` ({len(license.resources)}/{license.num_licenses} used)"
+        attachments.append({
+            "mrkdwn_in": ["text"],
+            "text": text,
+            "fallback": text
+        })
+
+    return blocks, attachments

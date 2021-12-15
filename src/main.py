@@ -10,7 +10,7 @@ from models.Resource import Resource
 from models.Subscription import Subscription
 from models.database import database
 from settings import get_settings
-from utils import format_resources_list_message
+from utils import format_license_list_message, format_resources_list_message
 
 _settings = get_settings()
 
@@ -363,19 +363,29 @@ def handle_find_license_message(say, context):
         say(f"`{license_name}` is not located on any resources.")
         return
 
-    resources_list_text = ''.join([f'\n - `{res}`' for res in resources])
-    say(f"`{license_name}` is located on:{resources_list_text}")
+    blocks = [{"type": "section",
+               "text": {"type": "mrkdwn", "text": f"`{license_name}` is located on:"}}]
+    attachments = [{
+        "mrkdwn_in": ["text"],
+        "text": f"`{res}`",
+        "fallback": f"`{res}`"
+    } for res in resources]
+
+    say(blocks=blocks, attachments=attachments)
 
 
 @app.message(re.compile("^licenses? list$"))
 @app.message(re.compile("^list licenses$"))
 def handle_list_licenses_message(say):
-    license_list_text = "".join([
-        f"\n - `{license.name}` "
-        f"({len(license.resources)}/{license.num_licenses} used) "
-        for license in License.select()
-    ])
-    say(f"Here are your team's shared licenses:{license_list_text}")
+    licenses = License.select()
+
+    if not len(licenses):
+        say("You have no shared licenses. "
+            "Use `license add [resource_name] [num_licenses=1]` to add one.")
+        return
+
+    blocks, attachments = format_license_list_message(licenses)
+    say(blocks=blocks, attachments=attachments)
 
 
 @app.message("help")
