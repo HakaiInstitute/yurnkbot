@@ -404,7 +404,7 @@ def handle_help_message(say):
                   "> List shared resources: `resources list`\n" \
                   "> Add a shared resource: `resources add [name]`\n" \
                   "> Delete a shared resource: `resources delete [name]`\n" \
-                  "> Add some software licenses: `license add [name] [num_licenses=1`\n" \
+                  "> Add some software licenses: `license add [name] [num_licenses=1]`\n" \
                   "> Delete software licenses: `license delete [name]`\n" \
                   "> Update the number of licenses: `license update [name] [num_licenses]`\n" \
                   "> Attach licenses to a resource: `attach [license] to [resource]`\n" \
