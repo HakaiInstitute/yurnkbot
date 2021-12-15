@@ -55,7 +55,7 @@ def handle_delete_resource_message(say, context):
     resource_name = context['matches'][0].lower()
     try:
         resource = Resource.get(name=resource_name)
-        resource.delete_instance()
+        resource.delete_instance(recursive=True)
         say(f"Successfully deleted resource `{resource_name}`")
     except peewee.DoesNotExist:
         say(f"Resource `{resource_name}` does not exist. "
@@ -240,7 +240,7 @@ def handle_update_license_message(say, context):
 def handle_delete_license_message(say, context):
     license_name = context['matches'][0].lower()
     try:
-        License.get(name=license_name).delete_instance()
+        License.get(name=license_name).delete_instance(recursive=True)
         say(f"Successfully deleted license `{license_name}`")
     except peewee.DoesNotExist:
         say(f"License {license_name} does not exist, so it was not deleted.")
