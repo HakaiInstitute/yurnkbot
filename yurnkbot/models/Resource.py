@@ -4,9 +4,9 @@ from typing import List, Literal
 
 from peewee import *
 
-from app import app
-from models.BaseModel import BaseModel
-from settings import get_settings
+from ..app import app
+from .BaseModel import BaseModel
+from ..settings import get_settings
 
 _settings = get_settings()
 

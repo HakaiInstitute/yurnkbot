@@ -1,6 +1,6 @@
 from slack_bolt import App
 
-from settings import get_settings
+from .settings import get_settings
 
 _settings = get_settings()
 

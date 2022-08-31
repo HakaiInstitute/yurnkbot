@@ -1,6 +1,6 @@
 from peewee import Model
 
-from models.database import database
+from .database import database
 
 
 class BaseModel(Model):

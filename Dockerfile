@@ -2,13 +2,15 @@ FROM python:3.9
 
 WORKDIR /app
 
-# Install dependencies
-COPY Pipfile .
-COPY Pipfile.lock .
+# Install poetry
+ARG POETRY_VERSION=1.1.13
 RUN pip install --upgrade pip && \
-    pip install pipenv && \
-    pipenv install --deploy --ignore-pipfile
+    pip install poetry==$POETRY_VERSION
+
+# Install dependencies
+COPY pyproject.toml poetry.lock ./
+RUN poetry install --no-interaction --no-dev --no-ansi
 
 # Copy source code and run app
-COPY src .
-CMD ["pipenv", "run", "python", "main.py"]
+COPY . .
+CMD ["poetry", "run", "python", "-m", "yurnkbot"]

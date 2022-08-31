@@ -1,7 +1,7 @@
 from peewee import *
 
-from models.BaseModel import BaseModel
-from models.Resource import Resource
+from .BaseModel import BaseModel
+from .Resource import Resource
 
 
 class Subscription(BaseModel):

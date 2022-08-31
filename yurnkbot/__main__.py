@@ -4,13 +4,13 @@ from datetime import timedelta
 import peewee
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-from app import app
-from models.License import License
-from models.Resource import Resource
-from models.Subscription import Subscription
-from models.database import database
-from settings import get_settings
-from utils import format_license_list_message, format_resources_list_message
+from .app import app
+from .models.License import License
+from .models.Resource import Resource
+from .models.Subscription import Subscription
+from .models.database import database
+from .settings import get_settings
+from .utils import format_license_list_message, format_resources_list_message
 
 _settings = get_settings()
 
@@ -112,7 +112,7 @@ def handle_lock_resource_command(ack, respond, command):
     user_id = command.get("user_id")
 
     res = re.match(
-        "(?P<name>\w+)((\s+(?P<time_value>\d+.?\d*)(?P<time_unit>[ymdh]))(\s+(?P<description>.*))?)?",
+        "(?P<name>\w+)((\s+(?P<time_value>\d+.?\d*)(?P<time_unit>[YMdhm]))(\s+(?P<description>.*))?)?",
         text,
         re.IGNORECASE,
     )
@@ -125,15 +125,17 @@ def handle_lock_resource_command(ack, respond, command):
     options = res.groupdict()
 
     # Calculate expiry time seconds
-    time_value = float(options.get("time_value") or 24)
-    time_unit = (options.get("time_unit") or "h").lower()
+    time_value = float(options.get("time_value") or 12)
+    time_unit = (options.get("time_unit") or "h")
 
-    if time_unit == "y":
+    if time_unit == "Y":
         d = timedelta(days=time_value * 365)
-    elif time_unit == "m":
+    elif time_unit == "M":
         d = timedelta(days=time_value * 30)
     elif time_unit == "d":
         d = timedelta(days=time_value)
+    elif time_unit == "m":
+        d = timedelta(minutes=time_value)
     else:
         d = timedelta(hours=time_value)
 
