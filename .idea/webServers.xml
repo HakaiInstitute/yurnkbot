@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="WebServers">
+    <option name="servers">
+      <webServer id="33e7cd83-69ad-4dbe-b556-f643bfd23e01" name="Hecate" url="http://localhost">
+        <fileTransfer rootFolder="/home/hakai" accessType="SFTP" host="hecate.hakai.org" port="22" sshConfigId="3b661501-c81f-48d1-b3ee-1f512b7e04ed" sshConfig="hakai@hecate.hakai.org:22 agent" authAgent="true">
+          <advancedOptions>
+            <advancedOptions dataProtectionLevel="Private" passiveMode="true" shareSSLContext="true" isUseRsync="true" />
+          </advancedOptions>
+        </fileTransfer>
+      </webServer>
+    </option>
+  </component>
+</project>
