@@ -58,12 +58,13 @@ def handle_list_private_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? add ([\w-]+)$"))
-@app.message(re.compile("^add resource ([\w-]+)$"))
+@app.message(re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^add resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
 def handle_add_resource_message(say, context):
     resource_name = context["matches"][0].lower()
+    resource_ip = context["matches"][1].lower()
     try:
-        Resource.create(name=resource_name)
+        Resource.create(name=resource_name, ip=resource_ip)
         say(f"Successfully added resource `{resource_name}`")
     except peewee.PeeweeException:
         say(
@@ -71,13 +72,35 @@ def handle_add_resource_message(say, context):
         )
 
 
-@app.message(re.compile("^private resources? add ([\w-]+)$"))
-@app.message(re.compile("^add private resource ([\w-]+)$"))
+@app.message(re.compile("^update resources?(?: ip)? ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^resources? update ip ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^resources? update address ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+def handle_update_resource_ip(say, context):
+    resource_name = context["matches"][0].lower()
+    resource_ip = context["matches"][1].lower()
+    try:
+        resource = Resource.get(name=resource_name)
+        resource.update(ip=resource_ip)
+        say(f"Successfully updated resource `{resource_name}` IP to `{resource_ip}`")
+    except peewee.DoesNotExist:
+        say(
+            f"Resource `{resource_name}` does not exist. "
+            f"You can add it with `resource add {resource_name}`"
+        )
+        return
+    except peewee.PeeweeException:
+        say(f"Error updating resource `{resource_name}`")
+
+
+@app.message(re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
 def handle_add_private_resource_message(say, context):
     resource_name = context["matches"][0].lower()
+    resource_ip = context["matches"][1].lower()
     user_id = context.get("user_id")
     try:
-        Resource.create(name=resource_name, current_user=user_id, shared=0)
+        Resource.create(name=resource_name, current_user=user_id, ip=resource_ip, shared=0)
         say(f"Successfully added private resource `{resource_name}`")
     except peewee.PeeweeException:
         say(
@@ -477,9 +500,10 @@ def handle_help_message(say):
         "Here are some things you can tell me to do via DM... \n"
         "...with resources:\n"
         "> List shared resources: `resources list`\n"
-        "> Add a shared resource: `resources add [name]`\n"
+        "> Add a shared resource: `resources add [name] [ip]`\n"
         "> List private resources: `private resources list`\n"
-        "> Add a private resource: `private resource add [name]`\n"
+        "> Add a private resource: `private resource add [name] [ip]`\n"
+        "> Update resource IP address: `update resource [name] IP to [ip]`\n"
         "> Delete a shared or private resource: `resources delete [name]`\n"
         "...with licenses:\n"
         "> Add some software licenses: `license add [name] [num_licenses=1]`\n"

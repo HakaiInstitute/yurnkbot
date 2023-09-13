@@ -5,21 +5,24 @@ def format_resources_list_message(
 
     attachments = []
     for resource in resources:
+        text = resource.display_name
+
         if resource.current_user:
+            text += f" (locked by: <@{resource.current_user}>)"
             attachments.append(
                 {
                     "mrkdwn_in": ["text"],
                     "color": "danger",
-                    "text": f"`{resource.name}` (locked by: <@{resource.current_user}>)",
-                    "fallback": f"`{resource.name}` (locked by: <@{resource.current_user}>)",
+                    "text": text,
+                    "fallback": text,
                 }
             )
         else:
             attachments.append(
                 {
                     "mrkdwn_in": ["text"],
-                    "text": f"`{resource.name}`",
-                    "fallback": f"`{resource.name}`",
+                    "text": text,
+                    "fallback": text,
                 }
             )
 
