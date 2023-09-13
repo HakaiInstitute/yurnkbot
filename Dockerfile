@@ -1,9 +1,9 @@
-FROM python:3.9
+FROM python:3.10
 
 WORKDIR /app
 
 # Install poetry
-ARG POETRY_VERSION=1.1.13
+ARG POETRY_VERSION=1.6.1
 RUN pip install --upgrade pip && \
     pip install poetry==$POETRY_VERSION
 
