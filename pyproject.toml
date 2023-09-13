@@ -1,15 +1,16 @@
 [tool.poetry]
 name = "yurnkbot"
-version = "0.1.0"
+version = "0.2.0"
 description = "Keep track of your team's shared resources"
 authors = ["Taylor Denouden <taylor.denouden@hakai.org>"]
 license = "MIT"
 
 [tool.poetry.dependencies]
-python = "^3.9"
-slack-bolt = "^1.14.3"
-peewee = "^3.15.2"
-pydantic = {extras = ["dotenv"], version = "^1.10.1"}
+python = "^3.10"
+slack-bolt = "^1.18.0"
+peewee = "^3.16.3"
+pydantic = "^2.3.0"
+pydantic-settings = "^2.0.3"
 
 [tool.poetry.dev-dependencies]
 

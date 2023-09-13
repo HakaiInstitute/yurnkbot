@@ -20,6 +20,7 @@ class Resource(BaseModel):
     description = CharField(null=True)
     expires_time = TimestampField(null=True, default=None)
     shared = BooleanField(null=False, default=1)
+    ip = CharField(null=True, default=None)
 
     def lock(
         self, requesting_user: str, seconds: int, description: str = ""
@@ -80,6 +81,10 @@ class Resource(BaseModel):
             types="public_channel,private_channel", exclude_archived=True
         )
         return res["channels"] if res["ok"] else []
+
+    @property
+    def display_name(self) -> str:
+        return f"`{self.name}` _{self.ip}_" if self.ip else f"`{self.name}`"
 
     def _released_notify_subscribed(self):
         """Notify subscribed users that this resource was released."""
