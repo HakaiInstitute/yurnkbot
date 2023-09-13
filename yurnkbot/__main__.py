@@ -29,8 +29,8 @@ def handle_list_resources_command(ack, respond):
     respond(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? list$"))
-@app.message(re.compile("^list resources$"))
+@app.message(re.compile("^resources? list$", re.IGNORECASE))
+@app.message(re.compile("^list resources$", re.IGNORECASE))
 def handle_list_resources_message(say):
     resources = Resource.list()
     if not len(resources):
@@ -41,9 +41,9 @@ def handle_list_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? list private$"))
-@app.message(re.compile("^private resources? list"))
-@app.message(re.compile("^list private resources$"))
+@app.message(re.compile("^resources? list private$", re.IGNORECASE))
+@app.message(re.compile("^private resources? list", re.IGNORECASE))
+@app.message(re.compile("^list private resources$", re.IGNORECASE))
 def handle_list_private_resources_message(say):
     resources = Resource.list_private()
     if not len(resources):
@@ -58,8 +58,8 @@ def handle_list_private_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
-@app.message(re.compile("^add resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(re.compile("^add resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
 def handle_add_resource_message(say, context):
     resource_name = context["matches"][0].lower()
     resource_ip = context["matches"][1].lower()
@@ -72,10 +72,10 @@ def handle_add_resource_message(say, context):
         )
 
 
-@app.message(re.compile("^update resources?(?: ip)? ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
-@app.message(re.compile("^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$"))
-@app.message(re.compile("^resources? update ip ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
-@app.message(re.compile("^resources? update address ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^update resources?(?: ip)? ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(re.compile("^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(re.compile("^resources? update ip ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(re.compile("^resources? update address ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
 def handle_update_resource_ip(say, context):
     resource_name = context["matches"][0].lower()
     resource_ip = context["matches"][1].lower()
@@ -93,8 +93,8 @@ def handle_update_resource_ip(say, context):
         say(f"Error updating resource `{resource_name}`")
 
 
-@app.message(re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
-@app.message(re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$"))
+@app.message(re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
 def handle_add_private_resource_message(say, context):
     resource_name = context["matches"][0].lower()
     resource_ip = context["matches"][1].lower()
@@ -108,8 +108,8 @@ def handle_add_private_resource_message(say, context):
         )
 
 
-@app.message(re.compile("^resources? delete ([\w-]+)$"))
-@app.message(re.compile("^delete resource ([\w-]+)$"))
+@app.message(re.compile("^resources? delete ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^delete resource ([\w-]+)$", re.IGNORECASE))
 def handle_delete_resource_message(say, context):
     resource_name = context["matches"][0].lower()
     try:
@@ -277,8 +277,8 @@ def handle_release_resource_command(ack, respond, command):
         respond(f"Error releasing resource `{resource_name}`. Try again?")
 
 
-@app.message(re.compile("^licenses? add ([\w-]+)(?:\s([1-9]\d*))?$"))
-@app.message(re.compile("^add license ([\w-]+)(?:\s([1-9]\d*))?$"))
+@app.message(re.compile("^licenses? add ([\w-]+)(?:\s([1-9]\d*))?$", re.IGNORECASE))
+@app.message(re.compile("^add license ([\w-]+)(?:\s([1-9]\d*))?$", re.IGNORECASE))
 def handle_add_license_message(say, context):
     license_name = context["matches"][0].lower()
     num_licenses = int(context["matches"][1] or 1)
@@ -297,8 +297,8 @@ def handle_add_license_message(say, context):
         say(f"Error adding license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? update ([\w-]+) ([1-9]\d*)$"))
-@app.message(re.compile("^update license ([\w-]+) ([1-9]\d*)$"))
+@app.message(re.compile("^licenses? update ([\w-]+) ([1-9]\d*)$", re.IGNORECASE))
+@app.message(re.compile("^update license ([\w-]+) ([1-9]\d*)$", re.IGNORECASE))
 def handle_update_license_message(say, context):
     license_name = context["matches"][0].lower()
     num_licenses = int(context["matches"][1])
@@ -309,8 +309,8 @@ def handle_update_license_message(say, context):
         say(f"Error adding license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? delete ([\w-]+)$"))
-@app.message(re.compile("^delete license ([\w-]+)$"))
+@app.message(re.compile("^licenses? delete ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^delete license ([\w-]+)$", re.IGNORECASE))
 def handle_delete_license_message(say, context):
     license_name = context["matches"][0].lower()
     try:
@@ -322,10 +322,10 @@ def handle_delete_license_message(say, context):
         say(f"Error deleting license `{license_name}`")
 
 
-@app.message(re.compile("^licenses? ([\w-]+) attach ([\w-]+)$"))
-@app.message(re.compile("^attach license ([\w-]+) to ([\w-]+)$"))
-@app.message(re.compile("^add ([\w-]+) to ([\w-]+)$"))
-@app.message(re.compile("^attach ([\w-]+) to ([\w-]+)$"))
+@app.message(re.compile("^licenses? ([\w-]+) attach ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^attach license ([\w-]+) to ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^add ([\w-]+) to ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^attach ([\w-]+) to ([\w-]+)$", re.IGNORECASE))
 def handle_attach_license_message(say, context):
     license_name = context["matches"][0].lower()
     resource_name = context["matches"][1].lower()
@@ -357,10 +357,10 @@ def handle_attach_license_message(say, context):
         say(f"Error attaching license")
 
 
-@app.message(re.compile("^licenses? ([\w-]+) detach ([\w-]+)$"))
-@app.message(re.compile("^detach license ([\w-]+) from ([\w-]+)$"))
-@app.message(re.compile("^remove ([\w-]+) from ([\w-]+)$"))
-@app.message(re.compile("^detach ([\w-]+) from ([\w-]+)$"))
+@app.message(re.compile("^licenses? ([\w-]+) detach ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^detach license ([\w-]+) from ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^remove ([\w-]+) from ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^detach ([\w-]+) from ([\w-]+)$", re.IGNORECASE))
 def handle_detach_license_message(say, context):
     license_name = context["matches"][0].lower()
     resource_name = context["matches"][1].lower()
@@ -392,7 +392,7 @@ def handle_detach_license_message(say, context):
         say(f"Error detaching license")
 
 
-@app.message(re.compile("^move ([\w-]+) from ([\w-]+) to ([\w-]+)$"))
+@app.message(re.compile("^move ([\w-]+) from ([\w-]+) to ([\w-]+)$", re.IGNORECASE))
 def handle_move_license_message(say, context):
     license_name = context["matches"][0].lower()
     from_resource_name = context["matches"][1].lower()
@@ -437,8 +437,8 @@ def handle_move_license_message(say, context):
         say(f"Error moving license")
 
 
-@app.message(re.compile("^where is ([\w-]+)$"))
-@app.message(re.compile("^find ([\w-]+)$"))
+@app.message(re.compile("^where is ([\w-]+)$", re.IGNORECASE))
+@app.message(re.compile("^find ([\w-]+)$", re.IGNORECASE))
 def handle_find_license_message(say, context):
     license_name = context["matches"][0].lower()
     try:
@@ -469,8 +469,8 @@ def handle_find_license_message(say, context):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^licenses? list$"))
-@app.message(re.compile("^list licenses$"))
+@app.message(re.compile("^licenses? list$", re.IGNORECASE))
+@app.message(re.compile("^list licenses$", re.IGNORECASE))
 def handle_list_licenses_message(say):
     licenses = License.select()
 
