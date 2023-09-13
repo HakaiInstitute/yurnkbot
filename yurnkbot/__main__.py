@@ -81,7 +81,8 @@ def handle_update_resource_ip(say, context):
     resource_ip = context["matches"][1].lower()
     try:
         resource = Resource.get(name=resource_name)
-        resource.update(ip=resource_ip)
+        resource.ip = resource_ip
+        resource.save()
         say(f"Successfully updated resource `{resource_name}` IP to `{resource_ip}`")
     except peewee.DoesNotExist:
         say(
