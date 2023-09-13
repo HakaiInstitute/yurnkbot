@@ -8,7 +8,8 @@ def format_resources_list_message(
         text = resource.display_name
 
         if resource.current_user:
-            text += f" (locked by: <@{resource.current_user}>)"
+            text += (f" (:lock: <@{resource.current_user}> "
+                     f"expiring in {resource.expires_in_human_readable})")
             attachments.append(
                 {
                     "mrkdwn_in": ["text"],

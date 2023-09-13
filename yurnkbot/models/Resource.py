@@ -2,6 +2,7 @@ import threading
 from datetime import datetime, timedelta
 from typing import List, Literal
 
+import pendulum
 from peewee import *
 
 from ..app import app
@@ -85,6 +86,14 @@ class Resource(BaseModel):
     @property
     def display_name(self) -> str:
         return f"`{self.name}` _{self.ip}_" if self.ip else f"`{self.name}`"
+
+    @property
+    def expires_in_human_readable(self) -> str:
+        if self.expires_time:
+            delta = self.expires_time - datetime.now()
+            return pendulum.duration(minutes=(delta.seconds//60)).in_words()
+        else:
+            return "Never"
 
     def _released_notify_subscribed(self):
         """Notify subscribed users that this resource was released."""
