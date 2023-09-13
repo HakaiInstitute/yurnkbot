@@ -48,7 +48,8 @@ def handle_list_private_resources_message(say):
     resources = Resource.list_private()
     if not len(resources):
         say(
-            "You have no private resources. Use `private resources add [resource_name]` to add one."
+            "You have no private resources. "
+            "Use `private resources add [resource_name]` to add one."
         )
         return
 
@@ -58,7 +59,9 @@ def handle_list_private_resources_message(say):
     say(blocks=blocks, attachments=attachments)
 
 
-@app.message(re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(
+    re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+)
 @app.message(re.compile("^add resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
 def handle_add_resource_message(say, context):
     resource_name = context["matches"][0].lower()
@@ -68,14 +71,29 @@ def handle_add_resource_message(say, context):
         say(f"Successfully added resource `{resource_name}`")
     except peewee.PeeweeException:
         say(
-            f"Error adding resource `{resource_name}`. Check that it does not already exist."
+            f"Error adding resource `{resource_name}`. "
+            f"Check that it does not already exist."
         )
 
 
-@app.message(re.compile("^update resources?(?: ip)? ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
-@app.message(re.compile("^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
-@app.message(re.compile("^resources? update ip ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
-@app.message(re.compile("^resources? update address ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(
+    re.compile(
+        "^update resources?(?: ip)? ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE
+    )
+)
+@app.message(
+    re.compile(
+        "^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE
+    )
+)
+@app.message(
+    re.compile("^resources? update ip ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+)
+@app.message(
+    re.compile(
+        "^resources? update address ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE
+    )
+)
 def handle_update_resource_ip(say, context):
     resource_name = context["matches"][0].lower()
     resource_ip = context["matches"][1].lower()
@@ -94,18 +112,25 @@ def handle_update_resource_ip(say, context):
         say(f"Error updating resource `{resource_name}`")
 
 
-@app.message(re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
-@app.message(re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(
+    re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+)
+@app.message(
+    re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+)
 def handle_add_private_resource_message(say, context):
     resource_name = context["matches"][0].lower()
     resource_ip = context["matches"][1].lower()
     user_id = context.get("user_id")
     try:
-        Resource.create(name=resource_name, current_user=user_id, ip=resource_ip, shared=0)
+        Resource.create(
+            name=resource_name, current_user=user_id, ip=resource_ip, shared=0
+        )
         say(f"Successfully added private resource `{resource_name}`")
     except peewee.PeeweeException:
         say(
-            f"Error adding resource `{resource_name}`. Check that it does not already exist."
+            f"Error adding resource `{resource_name}`. "
+            f"Check that it does not already exist."
         )
 
 
@@ -150,7 +175,7 @@ def handle_lock_resource_command(ack, respond, command):
 
     # Calculate expiry time seconds
     time_value = float(options.get("time_value") or 12)
-    time_unit = (options.get("time_unit") or "h")
+    time_unit = options.get("time_unit") or "h"
 
     if time_unit == "Y":
         d = timedelta(days=time_value * 365)
@@ -181,8 +206,8 @@ def handle_lock_resource_command(ack, respond, command):
     elif lock_res == "unavailable":
         # Ask user if they want to be notified when resource is free.
         respond(
-            text=f"Could not obtain the lock for `{resource.name}`. It is currently in use by "
-            f"<@{resource.current_user}>",
+            text=f"Could not obtain the lock for `{resource.name}`. "
+            f"It is currently in use by <@{resource.current_user}>",
             blocks=[
                 {
                     "type": "section",
@@ -355,7 +380,7 @@ def handle_attach_license_message(say, context):
     elif attach_res == "none available":
         say(f"No more licenses for `{license_name}` are available")
     else:
-        say(f"Error attaching license")
+        say("Error attaching license")
 
 
 @app.message(re.compile("^licenses? ([\w-]+) detach ([\w-]+)$", re.IGNORECASE))
@@ -390,7 +415,7 @@ def handle_detach_license_message(say, context):
     elif detach_res == "not attached":
         say(f"Licenses was not attached to `{resource_name}`")
     else:
-        say(f"Error detaching license")
+        say("Error detaching license")
 
 
 @app.message(re.compile("^move ([\w-]+) from ([\w-]+) to ([\w-]+)$", re.IGNORECASE))
@@ -435,7 +460,7 @@ def handle_move_license_message(say, context):
     elif move_res == "not attached":
         say(f"Licenses was not attached to `{from_resource_name}`")
     else:
-        say(f"Error moving license")
+        say("Error moving license")
 
 
 @app.message(re.compile("^where is ([\w-]+)$", re.IGNORECASE))

@@ -1,12 +1,12 @@
 import threading
 from datetime import datetime, timedelta
-from typing import List, Literal
+from typing import List, Literal, Optional
 
 import pendulum
-from peewee import *
+from peewee import CharField, TimestampField, BooleanField
 
-from ..app import app
 from .BaseModel import BaseModel
+from ..app import app
 from ..settings import get_settings
 
 _settings = get_settings()
@@ -88,12 +88,11 @@ class Resource(BaseModel):
         return f"`{self.name}` _{self.ip}_" if self.ip else f"`{self.name}`"
 
     @property
-    def expires_in_human_readable(self) -> str:
+    def expires_in_human_readable(self) -> Optional[str]:
         if self.expires_time:
             delta = self.expires_time - datetime.now()
-            return pendulum.duration(minutes=(delta.seconds//60)).in_words()
-        else:
-            return "Never"
+            return pendulum.duration(minutes=(delta.seconds // 60)).in_words()
+        return None
 
     def _released_notify_subscribed(self):
         """Notify subscribed users that this resource was released."""
@@ -107,7 +106,7 @@ class Resource(BaseModel):
             sub.delete_instance()
 
     def _released_notify_channels(self):
-        """Post a message channels that the bot is in saying that this resource was released."""
+        """Post a channel message sayind that this resource was released."""
         text = f"`{self.name}` has been released and is now available"
 
         for channel in self._app_channels:
@@ -118,7 +117,7 @@ class Resource(BaseModel):
             )
 
     def _locked_notify_channels(self):
-        """Post a message channels that the bot is in saying that this resource was locked."""
+        """Post a channel message saying that this resource was locked."""
         text = (
             f"<@{self.current_user}> yurnked `{self.name}`"
             f" (<!date^{int(self.expires_time.timestamp())}"
