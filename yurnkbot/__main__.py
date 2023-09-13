@@ -21,7 +21,8 @@ def handle_list_resources_command(ack, respond):
     resources = Resource.list()
     if not len(resources):
         respond(
-            "You have no resources. Use `resources add [resource_name]` to add one."
+            "You have no resources. "
+            "Use `resources add [resource_name] [ip: optional]` to add one."
         )
         return
 
@@ -34,7 +35,10 @@ def handle_list_resources_command(ack, respond):
 def handle_list_resources_message(say):
     resources = Resource.list()
     if not len(resources):
-        say("You have no resources. Use `resources add [resource_name]` to add one.")
+        say(
+            "You have no resources. "
+            "Use `resources add [resource_name] [ip: optional]` to add one."
+        )
         return
 
     blocks, attachments = format_resources_list_message(resources)
@@ -49,7 +53,7 @@ def handle_list_private_resources_message(say):
     if not len(resources):
         say(
             "You have no private resources. "
-            "Use `private resources add [resource_name]` to add one."
+            "Use `private resources add [resource_name] [ip: optional]` to add one."
         )
         return
 
@@ -60,12 +64,14 @@ def handle_list_private_resources_message(say):
 
 
 @app.message(
-    re.compile("^resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+    re.compile("^resources? add ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE)
 )
-@app.message(re.compile("^add resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE))
+@app.message(
+    re.compile("^add resource ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE)
+)
 def handle_add_resource_message(say, context):
-    resource_name = context["matches"][0].lower()
-    resource_ip = context["matches"][1].lower()
+    [resource_name, resource_ip] = context["matches"]
+    resource_name = resource_name.lower()
     try:
         Resource.create(name=resource_name, ip=resource_ip)
         say(f"Successfully added resource `{resource_name}`")
@@ -113,10 +119,12 @@ def handle_update_resource_ip(say, context):
 
 
 @app.message(
-    re.compile("^private resources? add ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+    re.compile(
+        "^private resources? add ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE
+    )
 )
 @app.message(
-    re.compile("^add private resource ([\w-]+) (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE)
+    re.compile("^add private resource ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE)
 )
 def handle_add_private_resource_message(say, context):
     resource_name = context["matches"][0].lower()
