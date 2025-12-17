@@ -8,7 +8,7 @@ class Settings(BaseSettings):
 
     slack_bot_token: str = "xoxb-yourbottoken"
     slack_app_token: str = "xapp-yourapptoken"
-    db_uri: str = "sqlite3:///data/resources.db"
+    db_uri: str = "/app/data/resources.db"
     expiry_poll_interval: float = 10
     init: bool = False
 
