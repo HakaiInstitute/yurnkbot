@@ -1,12 +1,14 @@
-version: "3.9"
-
 services:
   yurnkbot:
     image: yurnkbot
     build:
       context: .
     volumes:
-      - "./resources.db:/app/resources.db"
+      - "yurnkbot_data:/app/data"
     env_file:
       - ".env.prod"
     restart: always
+
+volumes:
+  yurnkbot_data:
+    external: true
