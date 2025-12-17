@@ -11,4 +11,3 @@ services:
 
 volumes:
   yurnkbot_data:
-    external: true
