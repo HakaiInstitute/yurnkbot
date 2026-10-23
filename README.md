@@ -27,7 +27,7 @@ docker-compose, while `stack.env.sample` is used for local development.
 
 ## Deployment
 
-The app is deployed on portal.hakai.org via Portainer. Pushing to the main branch will update the deployed version.
+The app is deployed on portal.hakai.org via Docker Compose.
 
 The first time you run, you may have to pass the environment variable `INIT=1` so the app
 knows to produce the required sqlite database tables,
