@@ -20,15 +20,15 @@ all code contained in this repo (other than some of the bot's message content) i
 
 ## Configuration
 
-To ready the app to run the first time, create a file called `stack.env` that contain the same content
-as the `stack.env.sample` file in this repo. Update these environment variables to match those given by
-Slack and based on desired configuration. `stack.env.prod` is loaded when the app is run using
-docker-compose, while `stack.env.sample` is used for local development.
+To ready the app to run the first time, copy `stack.env.sample` to `stack.env` and update the
+environment variables to match those given by Slack and based on desired configuration.
+`stack.env` is loaded by Docker Compose (`compose.yml`) and is ignored by git.
 
 ## Deployment
 
-The app is deployed on portal.hakai.org via Docker Compose.
+The app is deployed on portal.hakai.org via Docker Compose, using the image published to
+`ghcr.io/hakaiinstitute/yurnkbot`.
 
-The first time you run, you may have to pass the environment variable `INIT=1` so the app
-knows to produce the required sqlite database tables,
-e.g `docker-compose up -d --build -e INIT=1`.
+The first time you run, add `INIT=1` to `stack.env` so the app creates the required sqlite
+database tables, then start the app with `docker compose up -d`. Tables are only created if
+they don't already exist, so leaving `INIT=1` set afterwards is harmless.
