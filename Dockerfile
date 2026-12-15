@@ -1,16 +1,22 @@
-FROM python:3.10
+FROM python:3.15-slim
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /uvx /bin/
 
 WORKDIR /app
 
-# Install poetry
-ARG POETRY_VERSION=1.6.1
-RUN python -m pip install --no-cache-dir "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"
-RUN pip install poetry==$POETRY_VERSION
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
 
-# Install dependencies
-COPY pyproject.toml poetry.lock ./
-RUN poetry install --no-interaction --no-dev --no-ansi
+# Install dependencies (cached layer)
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --locked --no-install-project --no-dev
 
-# Copy source code and run app
+# Copy source code and install the project
 COPY . .
-CMD ["poetry", "run", "python", "-m", "yurnkbot"]
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev
+
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["python", "-m", "yurnkbot"]
