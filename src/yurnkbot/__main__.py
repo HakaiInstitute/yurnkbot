@@ -2,15 +2,16 @@ import re
 from datetime import timedelta
 
 import peewee
+
 # Use the websocket-client adapter rather than slack_sdk's built-in client, which can
 # wedge in a reconnect loop of BrokenPipeErrors after a network drop.
 from slack_bolt.adapter.socket_mode.websocket_client import SocketModeHandler
 
 from .app import app
+from .models.database import database
 from .models.License import License
 from .models.Resource import Resource
 from .models.Subscription import Subscription
-from .models.database import database
 from .settings import get_settings
 from .utils import format_license_list_message, format_resources_list_message
 from .watchdog import start_watchdog
@@ -92,7 +93,8 @@ def handle_add_resource_message(say, context):
 )
 @app.message(
     re.compile(
-        r"^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$", re.IGNORECASE
+        r"^update(?: resource)? ([\w-]+) ip(?: to)? (\d+\.\d+\.\d+\.\d+)$",
+        re.IGNORECASE,
     )
 )
 @app.message(
@@ -127,7 +129,9 @@ def handle_update_resource_ip(say, context):
     )
 )
 @app.message(
-    re.compile(r"^add private resource ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE)
+    re.compile(
+        r"^add private resource ([\w-]+)\s?(\d+\.\d+\.\d+\.\d+)?$", re.IGNORECASE
+    )
 )
 def handle_add_private_resource_message(say, context):
     resource_name = context["matches"][0].lower()
@@ -178,7 +182,7 @@ def handle_lock_resource_command(ack, respond, command):
     )
     if not res:
         respond(
-            f"usage: `{command['command']} [resource] [expiry = 24h] [message = \"\"]`"
+            f'usage: `{command["command"]} [resource] [expiry = 24h] [message = ""]`'
         )
         return
 

@@ -13,7 +13,7 @@ class License(BaseModel):
     def license_available(self) -> bool:
         return len(self.resources) < self.num_licenses
 
-    def attach(self, resource: "Resource") -> str:
+    def attach(self, resource: Resource) -> str:
         if self.license_available:
             self.resources.add(resource)
             if self.save():
@@ -22,7 +22,7 @@ class License(BaseModel):
             return "none available"
         return "error"
 
-    def detach(self, resource: "Resource") -> str:
+    def detach(self, resource: Resource) -> str:
         if resource in self.resources:
             self.resources.remove(resource)
             if self.save():
@@ -31,7 +31,7 @@ class License(BaseModel):
             return "not attached"
         return "error"
 
-    def move(self, from_resource: "Resource", to_resource: "Resource") -> str:
+    def move(self, from_resource: Resource, to_resource: Resource) -> str:
         if from_resource in self.resources:
             self.resources.remove(from_resource)
             self.resources.add(to_resource)

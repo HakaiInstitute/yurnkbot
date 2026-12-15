@@ -1,4 +1,4 @@
-from peewee import ForeignKeyField, CharField, CompositeKey
+from peewee import CharField, CompositeKey, ForeignKeyField
 
 from .BaseModel import BaseModel
 from .Resource import Resource
