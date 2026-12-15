@@ -64,6 +64,30 @@ scopes, event subscriptions and Socket Mode. Then:
 2. Under **Basic Information → App-Level Tokens**, create a token with the
    `connections:write` scope and copy it (`xapp-...`).
 
+#### Required scopes
+
+The manifest requests these bot token scopes. If you configure the app by hand, add
+them under **OAuth & Permissions → Bot Token Scopes**:
+
+| Scope | Used for |
+| --- | --- |
+| `commands` | The `/yoink`, `/yurnk`, `/lock`, `/release` and `/resources` slash commands. |
+| `chat:write` | Posting lock and release notices to channels, and sending direct messages to users. |
+| `channels:read` | Finding the public channels the bot belongs to, so it can post notifications there. |
+| `groups:read` | Finding the private channels the bot belongs to, so it can post notifications there. |
+| `im:history` | Receiving the direct messages users send the bot (the `message.im` event). |
+| `im:read` | Reading basic information about the bot's direct message conversations. |
+
+The app-level token needs a single scope:
+
+| Scope | Used for |
+| --- | --- |
+| `connections:write` | Opening the Socket Mode connection to Slack. |
+
+The manifest also turns on Socket Mode and interactivity (for the **Notify me when
+available** button) and subscribes to the `message.im` bot event. If you change scopes
+later, reinstall the app to your workspace so the new scopes take effect.
+
 ### 2. Configure
 
 Copy `stack.env.sample` to `stack.env` and fill in the values. `stack.env` is loaded by
