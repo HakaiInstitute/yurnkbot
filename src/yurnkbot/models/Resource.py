@@ -1,13 +1,14 @@
+import builtins
 import threading
 from datetime import datetime, timedelta
-from typing import List, Literal, Optional
+from typing import Literal
 
 import pendulum
-from peewee import CharField, TimestampField, BooleanField
+from peewee import BooleanField, CharField, TimestampField
 
-from .BaseModel import BaseModel
 from ..app import app
 from ..settings import get_settings
+from .BaseModel import BaseModel
 
 _settings = get_settings()
 
@@ -55,11 +56,11 @@ class Resource(BaseModel):
         return "error"
 
     @classmethod
-    def list(cls) -> List["Resource"]:
-        return cls.select().where((cls.shared == 1)).order_by(cls.name)
+    def list(cls) -> builtins.list[Resource]:
+        return cls.select().where(cls.shared == 1).order_by(cls.name)
 
     @classmethod
-    def list_expired(cls) -> List["Resource"]:
+    def list_expired(cls) -> builtins.list[Resource]:
         return (
             cls.select()
             .where((cls.expires_time <= datetime.now()) & (cls.shared == 1))
@@ -67,8 +68,8 @@ class Resource(BaseModel):
         )
 
     @classmethod
-    def list_private(cls) -> List["Resource"]:
-        return cls.select().where((cls.shared == 0)).order_by(cls.name)
+    def list_private(cls) -> builtins.list[Resource]:
+        return cls.select().where(cls.shared == 0).order_by(cls.name)
 
     @classmethod
     def auto_expire(cls):
@@ -77,7 +78,7 @@ class Resource(BaseModel):
             resource.release(resource.current_user)
 
     @property
-    def _app_channels(self) -> List[dict]:
+    def _app_channels(self) -> builtins.list[dict]:
         res = app.client.users_conversations(
             types="public_channel,private_channel", exclude_archived=True
         )
@@ -88,7 +89,7 @@ class Resource(BaseModel):
         return f"`{self.name}` _{self.ip}_" if self.ip else f"`{self.name}`"
 
     @property
-    def expires_in_human_readable(self) -> Optional[str]:
+    def expires_in_human_readable(self) -> str | None:
         if self.expires_time:
             delta = self.expires_time - datetime.now()
             return pendulum.duration(minutes=(delta.seconds // 60)).in_words()

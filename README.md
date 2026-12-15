@@ -2,9 +2,9 @@
 
 Yurnk keeps track of your team's shared resources so everyone knows which ones are available
 and which ones are in use. Think of it as a hosted mutex on Slack.
-    
+
 When you need exclusive access to a shared resource, lock it with `/yoink $resource_name`.
-    
+
 When you're done, release it with `/release $resource_name`.
 
 ## About
@@ -20,9 +20,9 @@ all code contained in this repo (other than some of the bot's message content) i
 
 ## Configuration
 
-To ready the app to run the first time, create a file called `stack.env` that contain the same content 
-as the `stack.env.sample` file in this repo. Update these environment variables to match those given by 
-Slack and based on desired configuration. `stack.env.prod` is loaded when the app is run using 
+To ready the app to run the first time, create a file called `stack.env` that contain the same content
+as the `stack.env.sample` file in this repo. Update these environment variables to match those given by
+Slack and based on desired configuration. `stack.env.prod` is loaded when the app is run using
 docker-compose, while `stack.env.sample` is used for local development.
 
 ## Deployment
