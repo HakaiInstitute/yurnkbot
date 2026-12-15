@@ -13,6 +13,7 @@ from .models.Subscription import Subscription
 from .models.database import database
 from .settings import get_settings
 from .utils import format_license_list_message, format_resources_list_message
+from .watchdog import start_watchdog
 
 _settings = get_settings()
 
@@ -577,4 +578,11 @@ if __name__ == "__main__":
 
     # Start the socket listener
     handler = SocketModeHandler(app, _settings.slack_app_token)
+
+    # Exit if the connection stays down so the container restart policy kicks in
+    start_watchdog(
+        handler.client.is_connected,
+        timeout=_settings.watchdog_timeout,
+        interval=_settings.watchdog_interval,
+    )
     handler.start()
