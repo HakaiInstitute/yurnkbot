@@ -1,6 +1,6 @@
 services:
   yurnkbot:
-    image: yurnkbot
+    image: ghcr.io/hakaiinstitute/yurnkbot:latest
     build:
       context: .
     volumes:
