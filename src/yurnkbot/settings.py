@@ -8,9 +8,12 @@ class Settings(BaseSettings):
 
     slack_bot_token: str = "xoxb-yourbottoken"
     slack_app_token: str = "xapp-yourapptoken"
-    db_name: str = "resources.db"
+    db_uri: str = "/app/data/resources.db"
     expiry_poll_interval: float = 10
     init: bool = False
+    # Exit if Socket Mode stays disconnected this long, so Docker restarts us
+    watchdog_timeout: float = 120
+    watchdog_interval: float = 5
 
 
 @lru_cache

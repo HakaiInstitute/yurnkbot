@@ -292,6 +292,6 @@ dmypy.json
 cython_debug/
 
 
-.env.prod
+stack.env
 
 *.db
